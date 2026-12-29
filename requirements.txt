@@ -1,0 +1,5 @@
+# Aanbevolen (snellere/eenvoudigere HTTP- en crypto-ondersteuning).
+# Zonder deze pakketten valt de client terug op de Python-standaardbibliotheek
+# en de openssl-CLI.
+requests>=2.28
+cryptography>=41

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "pdirekt": {
+      "command": "python3",
+      "args": [
+        "/pad/naar/pdirekt-integration/mcp_server.py"
+      ],
+      "env": {
+        "PDIREKT_CREDS": "/pad/naar/creds.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=P-Direkt bridge voor Home Assistant
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/pad/naar/pdirekt-integration
+# Pas de paden aan. Gebruik bij voorkeur de Python uit je venv.
+ExecStart=/pad/naar/pdirekt-integration/.venv/bin/python /pad/naar/pdirekt-integration/ha_bridge.py --creds /pad/naar/creds.json --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

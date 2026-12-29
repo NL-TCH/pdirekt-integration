@@ -1,0 +1,27 @@
+# Credentials en geheimen - NOOIT committen
+creds*.json
+!creds.example.json
+secrets.yaml
+.env
+.env.*
+*.token
+
+# APK's en extracties horen niet in deze integratierepository
+*.apk
+*.dex
+*.so
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

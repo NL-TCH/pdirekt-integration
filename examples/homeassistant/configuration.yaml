@@ -1,0 +1,62 @@
+# Voorbeeldconfiguratie voor Home Assistant (configuration.yaml).
+#
+# Start eerst ha_bridge.py op dezelfde machine (of bereikbaar vanaf Home
+# Assistant). Zie README.md voor uitleg.
+#
+# Staat er al een `rest:` of `binary_sensor:` in je configuration.yaml? Voeg
+# dan alleen de lijstitems toe onder de bestaande sleutel; YAML mag een
+# sleutel maar één keer hebben.
+#
+# Gebruik je ha_bridge.py met --token? Voeg dan aan elke resource toe:
+#   headers:
+#     X-Auth-Token: !secret pdirekt_bridge_token
+
+rest:
+  - resource: http://127.0.0.1:8765/pdirekt/leave_balance_total
+    scan_interval: 900
+    sensor:
+      - name: "P-Direkt verlof resterend (uren)"
+        unique_id: pdirekt_leave_hours
+        value_template: "{{ value_json.hours }}"
+        unit_of_measurement: "uur"
+        icon: mdi:beach
+      - name: "P-Direkt verlof resterend (weken)"
+        unique_id: pdirekt_leave_weeks
+        value_template: "{{ value_json.weeks }}"
+        unit_of_measurement: "weken"
+        icon: mdi:calendar-week
+
+  - resource: http://127.0.0.1:8765/pdirekt/next_pay
+    scan_interval: 3600
+    sensor:
+      - name: "P-Direkt dagen tot salaris"
+        unique_id: pdirekt_next_pay
+        value_template: "{{ value_json.dagen }}"
+        unit_of_measurement: "dagen"
+        icon: mdi:cash
+
+  - resource: http://127.0.0.1:8765/pdirekt/next_leave
+    scan_interval: 3600
+    sensor:
+      - name: "P-Direkt dagen tot volgend verlof"
+        unique_id: pdirekt_next_leave
+        value_template: "{{ value_json.days }}"
+        unit_of_measurement: "dagen"
+        icon: mdi:airplane-takeoff
+
+  - resource: http://127.0.0.1:8765/pdirekt/bevallingsverlof
+    scan_interval: 3600
+    sensor:
+      - name: "P-Direkt bevallingsverlof"
+        unique_id: pdirekt_bevallingsverlof
+        value_template: "{{ value_json.dagen }}"
+        unit_of_measurement: "dagen"
+        icon: mdi:baby-carriage
+
+binary_sensor:
+  - platform: rest
+    name: "P-Direkt onderhoud actief"
+    unique_id: pdirekt_maintenance_active
+    resource: http://127.0.0.1:8765/pdirekt/maintenance
+    scan_interval: 300
+    value_template: "{{ value_json.actiefOnderhoud }}"
