@@ -72,8 +72,15 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise ConfigEntryAuthFailed(
                     "P-Direkt sessie verlopen; log opnieuw in met je PIN."
                 ) from err
+            _LOGGER.warning(
+                "P-Direkt API-fout (HTTP %s); nieuwe poging volgt", err.status_code
+            )
             raise UpdateFailed(f"P-Direkt API-fout (HTTP {err.status_code})") from err
         except Exception as err:  # noqa: BLE001
+            _LOGGER.warning(
+                "P-Direkt niet bereikbaar (%s); nieuwe poging volgt",
+                type(err).__name__,
+            )
             raise UpdateFailed(
                 f"P-Direkt niet bereikbaar ({type(err).__name__})"
             ) from err
