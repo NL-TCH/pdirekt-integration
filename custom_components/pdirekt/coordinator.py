@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import logging
 from datetime import timedelta
 from typing import Any
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -38,6 +40,38 @@ def _is_auth_error(err: PDirectApiError) -> bool:
     return False
 
 
+def _api_error_detail(err: Exception) -> str:
+    """Haal een leesbare foutmelding uit een PDirectApiError."""
+    text = str(err)
+    if ": " in text:
+        candidate = text.split(": ", 1)[1].strip()
+        try:
+            parsed = ast.literal_eval(candidate)
+        except (ValueError, SyntaxError):
+            parsed = None
+        if isinstance(parsed, dict):
+            for key in ("messageDecrypted", "message", "error"):
+                value = parsed.get(key)
+                if value:
+                    return str(value)
+    return text[:300]
+
+
+def _clean_maintenance_text(value: Any) -> str:
+    text = str(value or "").replace("^P", "\n\n").replace("^V", " ").strip()
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return "\n".join(lines)
+
+
+class PDirectMaintenanceError(Exception):
+    """P-Direkt is in onderhoud; bevat de officiële onderhoudsmelding."""
+
+    def __init__(self, kind: str, message: str) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.message = message
+
+
 class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Haalt periodiek de read-only P-Direkt-gegevens op."""
 
@@ -50,37 +84,92 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.api = api
         self.entry = entry
+        self._notification_id = f"pdirekt_problem_{entry.entry_id}"
+
+    def _notify_user(self, message: str) -> None:
+        persistent_notification.async_create(
+            self.hass,
+            message,
+            title="P-Direkt niet beschikbaar",
+            notification_id=self._notification_id,
+        )
+
+    def _clear_notification(self) -> None:
+        persistent_notification.async_dismiss(self.hass, self._notification_id)
+
+    def _maintenance_info(self) -> tuple[str, str]:
+        """Vraag de onderhoudsstatus op als de gewone API-call faalt.
+
+        Deze methode draait in de executor (via _fetch_sync), niet op de
+        Home Assistant-eventloop.
+        """
+        try:
+            data = self.api.call("GET", "/status/status", base="/api_maint/v1")
+        except Exception:  # noqa: BLE001
+            return "", ""
+        if not isinstance(data, dict):
+            return "", ""
+        if data.get("actiefOnderhoud"):
+            return "actief", _clean_maintenance_text(
+                data.get("meldingOnderhoud") or data.get("meldingGeplandOnderhoud")
+            )
+        if data.get("actiefGeplandOnderhoud"):
+            return "gepland", _clean_maintenance_text(
+                data.get("meldingGeplandOnderhoud") or data.get("meldingOnderhoud")
+            )
+        return "", ""
 
     def _fetch_sync(self) -> dict[str, Any]:
         api = self.api
-        return {
-            "leave_total": api.call("GET", "/leaveBalanceTotal", base="/api/v1"),
-            "next_pay": api.call("GET", "/nextPay", base="/api/v1"),
-            "next_leave": api.call("GET", "/nextLeave", base="/api/v1"),
-            "bevallingsverlof": api.call("GET", "/bevallingsverlof", base="/api/v1"),
-            "maintenance": api.call("GET", "/status/status", base="/api_maint/v1"),
-        }
+        try:
+            return {
+                "leave_total": api.call("GET", "/leaveBalanceTotal", base="/api/v1"),
+                "next_pay": api.call("GET", "/nextPay", base="/api/v1"),
+                "next_leave": api.call("GET", "/nextLeave", base="/api/v1"),
+                "bevallingsverlof": api.call("GET", "/bevallingsverlof", base="/api/v1"),
+                "maintenance": api.call("GET", "/status/status", base="/api_maint/v1"),
+            }
+        except PDirectApiError as err:
+            if _is_auth_error(err):
+                raise
+            kind, maintenance_message = self._maintenance_info()
+            if kind:
+                raise PDirectMaintenanceError(kind, maintenance_message) from err
+            raise
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            return await self.hass.async_add_executor_job(self._fetch_sync)
+            data = await self.hass.async_add_executor_job(self._fetch_sync)
+        except PDirectMaintenanceError as err:
+            prefix = (
+                "P-Direkt is tijdelijk niet beschikbaar wegens onderhoud."
+                if err.kind == "actief"
+                else "P-Direkt meldt gepland onderhoud."
+            )
+            detail = f"{prefix}\n{err.message}" if err.message else prefix
+            self._notify_user(detail)
+            _LOGGER.warning("%s; nieuwe poging volgt", detail.replace("\n", " "))
+            raise UpdateFailed(detail) from err
         except PDirectApiError as err:
             if _is_auth_error(err):
                 # Start ook zelf de reauth-flow: niet elke HA-versie doet dat
                 # automatisch vanuit de coordinator.
+                self._clear_notification()
                 self.entry.async_start_reauth(self.hass)
                 raise ConfigEntryAuthFailed(
                     "P-Direkt sessie verlopen; log opnieuw in met je PIN."
                 ) from err
-            _LOGGER.warning(
-                "P-Direkt API-fout (HTTP %s); nieuwe poging volgt", err.status_code
-            )
-            raise UpdateFailed(f"P-Direkt API-fout (HTTP {err.status_code})") from err
+
+            detail = _api_error_detail(err)
+            message = f"P-Direkt API-fout (HTTP {err.status_code}): {detail}"
+            self._notify_user(message)
+            _LOGGER.warning("%s; nieuwe poging volgt", message)
+            raise UpdateFailed(message) from err
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning(
-                "P-Direkt niet bereikbaar (%s); nieuwe poging volgt",
-                type(err).__name__,
-            )
-            raise UpdateFailed(
-                f"P-Direkt niet bereikbaar ({type(err).__name__})"
-            ) from err
+            message = f"P-Direkt niet bereikbaar ({type(err).__name__}): {str(err)[:200]}"
+            self._notify_user(message)
+            _LOGGER.warning("%s; nieuwe poging volgt", message)
+            raise UpdateFailed(message) from err
+
+        self._clear_notification()
+        return data

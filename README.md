@@ -558,6 +558,12 @@ Klik in Home Assistant op de melding om opnieuw te authenticeren en vul je
 5-cijferige PIN in. De PIN wordt niet opgeslagen. Herhaald fout proberen kan
 blokkeren.
 
+**Home Assistant-integratie: onderhoud of API-fout**
+Bij een mislukte API-call vraagt de integratie de onderhoudsstatus op via
+`/api_maint/v1/status/status` en toont de officiële melding als persistente
+melding in Home Assistant en in het logboek. Zodra de API weer werkt, wordt
+de melding automatisch verwijderd en worden de sensoren bijgewerkt.
+
 **Home Assistant kan de bridge niet bereiken**
 Draait Home Assistant in Docker of op een andere machine? Zie de Docker-sectie
 hierboven. Controleer ook of de bridge draait en of poort 8765 niet door een

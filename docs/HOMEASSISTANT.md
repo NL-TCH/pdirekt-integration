@@ -176,6 +176,10 @@ zichzelf. De PIN wordt niet opgeslagen.
 - Schrijfacties gebeuren **alleen** wanneer jij of een automatisering
   expliciet een van de services hieronder aanroept. De integratie doet zelf
   geen wijzigingen.
+- Bij een API-fout of onderhoud leest de integratie
+  `/api_maint/v1/status/status` uit en plaatst de officiële melding als
+  **persistente melding** in Home Assistant (en in het logboek). Zodra de
+  API weer werkt, verdwijnt die melding vanzelf.
 - Alle verzoeken lopen rechtstreeks van Home Assistant naar
   `api.p-direkt.nl` met TLS-verificatie. Er is geen tussenliggende brug of
   externe server nodig.
