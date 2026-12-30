@@ -119,10 +119,16 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         return "", ""
 
-    def _optional_call(self, method: str, path: str, base: str = "/api/v1") -> Any:
+    def _optional_call(
+        self,
+        method: str,
+        path: str,
+        base: str = "/api/v1",
+        data: Any = None,
+    ) -> Any:
         """Call een extra endpoint; fouten mogen de kern-sensoren niet breken."""
         try:
-            return self.api.call(method, path, base=base)
+            return self.api.call(method, path, base=base, data=data)
         except PDirectApiError as err:
             if _is_auth_error(err):
                 raise
@@ -162,6 +168,17 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         data["salary_overview"] = (
             self._optional_call("GET", "/overview", base="/salary/v1") or {}
+        )
+        data["ikb_init"] = (
+            self._optional_call(
+                "POST",
+                "/form",
+                data={"scenario": "IKB", "event": "INIT"},
+            )
+            or {}
+        )
+        data["special_leave"] = (
+            self._optional_call("GET", "/specialLeave") or []
         )
         return data
 

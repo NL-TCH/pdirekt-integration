@@ -34,6 +34,12 @@ SERVICE_ADD_EMERGENCY_CONTACT = "add_emergency_contact"
 SERVICE_DELETE_EMERGENCY_CONTACT = "delete_emergency_contact"
 SERVICE_ADD_POSTAL_ADDRESS = "add_postal_address"
 SERVICE_DELETE_POSTAL_ADDRESS = "delete_postal_address"
+SERVICE_SUBMIT_WERKGEVERSVERKLARING = "submit_werkgeversverklaring"
+SERVICE_SUBMIT_IKB = "submit_ikb"
+SERVICE_SAVE_TRAJECT = "save_traject"
+SERVICE_SUBMIT_SPECIAL_LEAVE = "submit_special_leave"
+
+SPECIAL_LEAVE_SCENARIOS = ("YOV4", "YZVF", "YAGV", "YRBV", "YZSV", "YBGV", "YASO")
 
 ALLOWED_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 ALLOWED_BASES = ("/api/v1", "/salary/v1", "/api_maint/v1", "/api_reg/v1", "/upload/v1")
@@ -182,6 +188,38 @@ DELETE_POSTAL_ADDRESS_SCHEMA = vol.Schema(
     {
         vol.Required("start_date"): cv.string,
         vol.Required("end_date"): cv.string,
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+
+SUBMIT_WERKGEVERSVERKLARING_SCHEMA = vol.Schema(
+    {
+        vol.Optional("comments", default=""): cv.string,
+        vol.Optional("additional_needed", default=False): cv.boolean,
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+
+SUBMIT_IKB_SCHEMA = vol.Schema(
+    {
+        vol.Required("event"): vol.In(("CHECK", "SEND")),
+        vol.Optional("special_data", default=None): vol.Any(None, dict),
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+
+SAVE_TRAJECT_SCHEMA = vol.Schema(
+    {
+        vol.Required("special_data"): dict,
+        vol.Optional("entry_id"): cv.string,
+    }
+)
+
+SUBMIT_SPECIAL_LEAVE_SCHEMA = vol.Schema(
+    {
+        vol.Required("scenario"): vol.In(SPECIAL_LEAVE_SCENARIOS),
+        vol.Required("event"): cv.string,
+        vol.Optional("special_data", default=None): vol.Any(None, dict),
         vol.Optional("entry_id"): cv.string,
     }
 )
@@ -613,6 +651,63 @@ async def async_register_services(hass: HomeAssistant) -> None:
         await coordinator.async_request_refresh()
         return {"result": result}
 
+    async def _handle_submit_werkgeversverklaring(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass, call.data.get("entry_id"))
+        body = {
+            "scenario": "YWGV",
+            "mode": "CREATE",
+            "event": "SEND",
+            "specialData": {
+                "comments": str(call.data.get("comments") or ""),
+                "additionalNeeded": bool(call.data.get("additional_needed", False)),
+            },
+        }
+        result = await _call(coordinator, "POST", "/form", data=body)
+        await coordinator.async_request_refresh()
+        return {"result": result}
+
+    async def _handle_submit_ikb(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass, call.data.get("entry_id"))
+        event = str(call.data["event"]).upper()
+        body: dict[str, Any] = {"scenario": "IKB", "event": event}
+        special_data = call.data.get("special_data")
+        if special_data is not None:
+            body["specialData"] = special_data
+        result = await _call(coordinator, "POST", "/form", data=body)
+        if event != "CHECK":
+            await coordinator.async_request_refresh()
+        return {"result": result}
+
+    async def _handle_save_traject(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass, call.data.get("entry_id"))
+        special_data = call.data.get("special_data")
+        if not isinstance(special_data, dict):
+            raise HomeAssistantError("special_data moet een JSON-object zijn")
+        body = {
+            "scenario": "TRAJECT",
+            "event": "SAVE",
+            "specialData": special_data,
+        }
+        result = await _call(coordinator, "POST", "/form", data=body)
+        await coordinator.async_request_refresh()
+        return {"result": result}
+
+    async def _handle_submit_special_leave(call: ServiceCall) -> dict[str, Any]:
+        coordinator = _get_coordinator(hass, call.data.get("entry_id"))
+        scenario = str(call.data["scenario"]).upper()
+        if scenario not in SPECIAL_LEAVE_SCENARIOS:
+            raise HomeAssistantError(
+                "scenario moet een van deze zijn: " + ", ".join(SPECIAL_LEAVE_SCENARIOS)
+            )
+        event = str(call.data["event"]).upper()
+        body: dict[str, Any] = {"scenario": scenario, "event": event}
+        special_data = call.data.get("special_data")
+        if special_data is not None:
+            body["specialData"] = special_data
+        result = await _call(coordinator, "POST", "/form", data=body)
+        await coordinator.async_request_refresh()
+        return {"result": result}
+
     services = (
         (SERVICE_CALL_API, _handle_call_api, CALL_API_SCHEMA),
         (SERVICE_SUBMIT_FORM, _handle_submit_form, SUBMIT_FORM_SCHEMA),
@@ -666,6 +761,18 @@ async def async_register_services(hass: HomeAssistant) -> None:
             SERVICE_DELETE_POSTAL_ADDRESS,
             _handle_delete_postal_address,
             DELETE_POSTAL_ADDRESS_SCHEMA,
+        ),
+        (
+            SERVICE_SUBMIT_WERKGEVERSVERKLARING,
+            _handle_submit_werkgeversverklaring,
+            SUBMIT_WERKGEVERSVERKLARING_SCHEMA,
+        ),
+        (SERVICE_SUBMIT_IKB, _handle_submit_ikb, SUBMIT_IKB_SCHEMA),
+        (SERVICE_SAVE_TRAJECT, _handle_save_traject, SAVE_TRAJECT_SCHEMA),
+        (
+            SERVICE_SUBMIT_SPECIAL_LEAVE,
+            _handle_submit_special_leave,
+            SUBMIT_SPECIAL_LEAVE_SCHEMA,
         ),
     )
     for name, handler, schema in services:

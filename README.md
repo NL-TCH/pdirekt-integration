@@ -256,10 +256,11 @@ Korte stappen:
 5. Kies **Nieuwe QR-activatie**, plak de QR-string (`apiKey$tmpPrivateKey`)
    en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt niet opgeslagen.
 6. Klaar: je krijgt sensoren voor verlof (uren/weken), **Vakantie-uren**,
-   **IKB-Gekregen uren**, **IKB-Spaarverlof**, **IKB totaal**, dagen tot
-   salaris, dagen tot volgend verlof, bevallingsverlof, verlofsoorten met
-   saldo, verlofbalans, verlofregistraties, startdatum volgend verlof,
-   salarisdocumenten en een binaire sensor voor onderhoud.
+   **IKB-Gekregen uren**, **IKB-Spaarverlof**, **IKB totaal**, **IKB-budget**,
+   dagen tot salaris, dagen tot volgend verlof, bevallingsverlof,
+   verlofsoorten met saldo, bijzondere verlofsoorten, verlofbalans,
+   verlofregistraties, startdatum volgend verlof, salarisdocumenten en een
+   binaire sensor voor onderhoud.
 
 Heb je al eerder geactiveerd en een `creds.json`, kies dan **Bestaande
 creds.json (geavanceerd)** en plak `apiKey`, `privateKey` en optioneel
@@ -296,6 +297,18 @@ aanroepen als je weet wat je doet):
   noodcontact toevoegen of verwijderen.
 - `pdirekt.add_postal_address` / `pdirekt.delete_postal_address` — tijdelijk
   postadres toevoegen of beëindigen.
+- `pdirekt.submit_werkgeversverklaring` — werkgeversverklaring indienen
+  (YWGV, met optioneel `comments` en `additional_needed`).
+- `pdirekt.submit_ikb` — IKB-formulieractie (`event` CHECK of SEND met
+  `special_data`).
+- `pdirekt.save_traject` — reis-/woon-werktraject opslaan (TRAJECT SAVE met
+  `special_data`).
+- `pdirekt.submit_special_leave` — bijzonder verlof (`scenario` YOV4, YZVF,
+  YAGV, YRBV, YZSV, YBGV of YASO; `event` en optioneel `special_data`).
+
+Let op: services zijn **acties**, geen entiteiten. Je vindt ze in Home
+Assistant onder **Ontwikkelaarshulpmiddelen → Acties** (Developer tools →
+Actions), niet in de entiteitenlijst.
 
 Voorbeeld: eerst controleren zonder op te slaan (`check_only: true`), daarna
 pas echt registreren (`check_only: false`):

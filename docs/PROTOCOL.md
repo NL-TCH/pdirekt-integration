@@ -229,6 +229,30 @@ De Home Assistant-integratie wikkelt deze in de services
 `pdirekt.update_*`, `pdirekt.delete_*`, `pdirekt.add_*`; zie
 `docs/HOMEASSISTANT.md`.
 
+## Formulieracties (schrijven)
+
+`POST /api/v1/form` gebruikt steeds `{scenario, event, specialData?}`. Uit
+de app afgeleide schrijfacties:
+
+- `YWGV` — `INIT`/`RUNNING` lezen; indienen met
+  `{scenario:"YWGV", mode:"CREATE", event:"SEND", specialData:{"comments": "...", "additionalNeeded": false}}`.
+- `TRAJECT` — `INIT`, `CHECK_POSTCODE`, `CALCULATE_DISTANCE` lezen;
+  opslaan met `{scenario:"TRAJECT", event:"SAVE", specialData:{soort, naam, soortReis, soortVergoeding, routes, redenenHogeVergoeding, redenHogeVergoedingTekst}}`.
+- `IKB` — `INIT` geeft budget/opbouw/uitgaven/productconfig. Acties lopen via
+  `{scenario:"IKB", event:"CHECK"|"SEND", specialData:{...}}` (bijv. `actie`,
+  `maand`, `product`, `bedrag`, optioneel `periodeVan`/`periodeTm`).
+  IKB-producten met bestandsbijlagen gebruiken daarnaast `UploadClient`
+  (`POST /upload/v1/document`), wat nog niet in de integratie zit.
+- `YHYB` — hybride werken; `GET_PATTERN`, `RUNNING`, `SAVE_PATTERN`,
+  `INIT` lezen en `SEND` met `specialData:{home, trajecten}`.
+- Bijzonder verlof — scenario's `YOV4` (ouderschapsverlof), `YZVF`
+  (zorgverlof), `YAGV` (aanvullend geboorteverlof), `YRBV`
+  (bevallingsdatum), `YZSV` (zwangerschapsverlof), `YBGV`, `YASO`; events
+  `INIT`/`RUNNING`/`CHECK`/`CALCULATE`/`GET_PREFIXES`/`CHECK_OSV_WWV` en
+  `SEND` (met scenario-specifieke `specialData`).
+- `YGUK` — IKB-uren aankopen; `INIT`/`CHECK`/`SEND` (server-side
+  autorisatie kan dit blokkeren).
+
 ## Statuscodes en fouten
 
 - `HTTP 4xx/5xx` kan een versleuteld `message`-veld bevatten. De client

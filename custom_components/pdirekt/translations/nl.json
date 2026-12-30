@@ -87,6 +87,12 @@
       "ikb_total_hours": {
         "name": "IKB totaal (uren)"
       },
+      "ikb_budget": {
+        "name": "IKB-budget"
+      },
+      "special_leave_types": {
+        "name": "Bijzondere verlofsoorten"
+      },
       "leave_types_count": {
         "name": "Verlofsoorten met saldo"
       },

@@ -566,3 +566,115 @@ delete_postal_address:
       selector:
         text:
 
+submit_werkgeversverklaring:
+  name: P-Direkt werkgeversverklaring indienen
+  description: >-
+    Dient een werkgeversverklaring in via POST /api/v1/form met scenario YWGV,
+    mode CREATE, event SEND. Dit is een echte wijziging/aanvraag.
+  fields:
+    comments:
+      name: Opmerkingen
+      description: Optionele toelichting
+      selector:
+        text:
+          multiline: true
+    additional_needed:
+      name: Aanvullend nodig
+      description: Geef aan of er aanvullende informatie nodig is
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+submit_ikb:
+  name: P-Direkt IKB-actie
+  description: >-
+    Voer een IKB-formulieractie uit via POST /api/v1/form (scenario IKB).
+    Gebruik event CHECK om te controleren en SEND om te verzenden. De
+    special_data moet de velden bevatten die de app meestuurt (bijv. actie,
+    product, maand, bedrag). Niet alle IKB-producten met bijlagen worden
+    ondersteund.
+  fields:
+    event:
+      name: Event
+      description: CHECK of SEND
+      required: true
+      selector:
+        select:
+          options:
+            - CHECK
+            - SEND
+    special_data:
+      name: specialData
+      description: JSON-object met IKB-velden
+      selector:
+        object:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+save_traject:
+  name: P-Direkt traject opslaan
+  description: >-
+    Slaat een reis-/woon-werktraject op via POST /api/v1/form met scenario
+    TRAJECT en event SAVE. special_data bevat het trajectobject (o.a. soort,
+    naam, soortReis, soortVergoeding, routes, redenenHogeVergoeding,
+    redenHogeVergoedingTekst). Dit is een echte wijziging.
+  fields:
+    special_data:
+      name: specialData
+      description: JSON-object met trajectgegevens
+      required: true
+      selector:
+        object:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+submit_special_leave:
+  name: P-Direkt bijzonder verlof
+  description: >-
+    Voer een formulieractie uit voor bijzonder verlof (YOV4, YZVF, YAGV,
+    YRBV, YZSV, YBGV, YASO). Gebruik event SEND om te verzenden; CHECK,
+    CALCULATE en GET_PREFIXES controleren alleen. special_data bevat de
+    scenario-specifieke velden.
+  fields:
+    scenario:
+      name: Scenario
+      required: true
+      selector:
+        select:
+          options:
+            - YOV4
+            - YZVF
+            - YAGV
+            - YRBV
+            - YZSV
+            - YBGV
+            - YASO
+    event:
+      name: Event
+      description: Bijv. SEND, CHECK, CALCULATE of GET_PREFIXES
+      required: true
+      selector:
+        text:
+    special_data:
+      name: specialData
+      description: JSON-object met scenario-specifieke velden
+      selector:
+        object:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+

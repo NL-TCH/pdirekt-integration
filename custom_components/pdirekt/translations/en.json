@@ -87,6 +87,12 @@
       "ikb_total_hours": {
         "name": "IKB total (hours)"
       },
+      "ikb_budget": {
+        "name": "IKB budget"
+      },
+      "special_leave_types": {
+        "name": "Special leave types"
+      },
       "leave_types_count": {
         "name": "Leave types with balance"
       },

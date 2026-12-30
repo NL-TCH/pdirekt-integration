@@ -77,6 +77,18 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
         suggested_display_precision=2,
     ),
     SensorEntityDescription(
+        key="ikb_budget",
+        translation_key="ikb_budget",
+        icon="mdi:cash-multiple",
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
+        key="special_leave_types",
+        translation_key="special_leave_types",
+        icon="mdi:calendar-star",
+    ),
+    SensorEntityDescription(
         key="leave_types_count",
         translation_key="leave_types_count",
         icon="mdi:format-list-bulleted",
@@ -234,6 +246,15 @@ def _extract(key: str, data: Any) -> Any:
         overview = _section(data, "salary_overview")
         docs = overview.get("salaryDocuments")
         return len(docs) if isinstance(docs, list) else None
+    if key == "ikb_budget":
+        if not isinstance(data, dict) or "ikb_init" not in data:
+            return None
+        value = _float_or_none(_section(data, "ikb_init").get("budget"))
+        return None if value is None else round(value, 2)
+    if key == "special_leave_types":
+        if not isinstance(data, dict) or "special_leave" not in data:
+            return None
+        return len(_as_list(data, "special_leave"))
     return None
 
 
@@ -367,6 +388,46 @@ class PDirectSensor(CoordinatorEntity[PDirectCoordinator], SensorEntity):
                     for item in docs
                     if isinstance(item, dict)
                 ],
+            }
+        if key == "ikb_budget":
+            ikb = _section(data, "ikb_init")
+            uitgaven = ikb.get("uitgaven")
+            uitgaven = uitgaven if isinstance(uitgaven, list) else []
+            return {
+                "jaar": ikb.get("jaar"),
+                "maand": ikb.get("maand"),
+                "fiscale_ruimte": ikb.get("fiscaleRuimte"),
+                "ikb_dicht": ikb.get("ikbDicht"),
+                "ikb_dicht_vanaf": ikb.get("ikbDichtVanaf"),
+                "loonbeslag": ikb.get("loonbeslag"),
+                "budget_maandelijks_uitbetalen": ikb.get("budgetMaandelijksUitbetalen"),
+                "uitgaven": [
+                    {
+                        "product": item.get("product"),
+                        "maand": item.get("maand"),
+                        "doel": item.get("doel"),
+                        "bedrag": item.get("bedrag"),
+                        "uren": item.get("uren"),
+                        "actief": item.get("actief"),
+                    }
+                    for item in uitgaven
+                    if isinstance(item, dict)
+                ],
+            }
+        if key == "special_leave_types":
+            return {
+                "soorten": [
+                    {
+                        "code": item.get("absenceType"),
+                        "naam": item.get("absenceText"),
+                        "uitleg": item.get("explanation"),
+                        "info": item.get("info"),
+                        "geen_deel_dag": item.get("noPartialDay"),
+                        "alleen_enkele_dag": item.get("onlySingleDay"),
+                    }
+                    for item in _as_list(data, "special_leave")
+                    if isinstance(item, dict)
+                ]
             }
         return {}
 

@@ -88,6 +88,8 @@ Er zijn twee manieren:
    - **IKB-Gekregen uren** — code `0700`
    - **IKB-Spaarverlof** — code `0710`
    - **IKB totaal (uren)** — som van IKB-Gekregen en IKB-Spaarverlof
+   - **IKB-budget** — actueel IKB-budget met uitgaven in de attributen
+   - **Bijzondere verlofsoorten** — beschikbare bijzondere verlofsoorten met uitleg
    - **Verlofsoorten met saldo** — attribuut `soorten` bevat codes, namen en saldi
    - **Verlofbalans (regels)** — attribuut `regels` bevat recht, restant en overdracht
    - **Verlofregistraties** — attribuut `komend` en `registraties` met id, datums, uren en status
@@ -203,6 +205,12 @@ ze gebruiken in scripts en automatiseringen.
 > **Let op:** deze services wijzigen echte P-Direkt-gegevens. Test eerst met
 > read-only events (`INIT`, `CHECK`) en controleer het resultaat in de
 > officiële P-Direkt-app of het portal. Gebruik alleen je eigen account.
+>
+> Services zijn **acties**, geen entiteiten. Je vindt ze onder
+> **Ontwikkelaarshulpmiddelen → Acties** (Developer tools → Actions); zoek
+> bijvoorbeeld op `pdirekt.update_iban`. Ze verschijnen niet in de lijst met
+> entiteiten. Voor een knop op je dashboard maak je een script of automatisering
+> die de actie aanroept.
 
 ### `pdirekt.call_api`
 
@@ -340,7 +348,30 @@ data:
 > zijn echte wijzigingen. Gebruik ze alleen bewust en test eerst met
 > `pdirekt.call_api` met een `GET` als je wilt controleren wat er nu staat.
 
-### Antwoord van een service
+### IKB, YWGV, TRAJECT en bijzonder verlof
+
+Deze relatief complexe formulieren lopen via `POST /api/v1/form`. Naast de
+generieke service `pdirekt.submit_form` zijn er gerichte acties:
+
+- `pdirekt.submit_werkgeversverklaring` — `comments` (optioneel),
+  `additional_needed` (optioneel). Verstuurt YWGV `CREATE`/`SEND`.
+- `pdirekt.submit_ikb` — `event` (`CHECK` of `SEND`) en optioneel
+  `special_data` (JSON-object). Voorbeeld voor IKB-uitbetalen gebruikt
+  `special_data` met velden zoals `actie`, `maand`, `product`, `bedrag`;
+  controleer eerst met `CHECK`.
+- `pdirekt.save_traject` — `special_data` met trajectgegevens (o.a. `soort`,
+  `naam`, `soortReis`, `soortVergoeding`, `routes`,
+  `redenenHogeVergoeding`, `redenHogeVergoedingTekst`). Verstuurt TRAJECT
+  `SAVE`.
+- `pdirekt.submit_special_leave` — `scenario` (`YOV4`, `YZVF`, `YAGV`,
+  `YRBV`, `YZSV`, `YBGV` of `YASO`), `event` (bijv. `CHECK`, `CALCULATE`,
+  `SEND`) en optioneel `special_data`.
+
+> **Beperking:** IKB-producten waarbij bestanden moeten worden geüpload
+> (bijlagen) worden nog niet ondersteund; de upload-API is niet in deze
+> integratie opgenomen. Voor complexe of nog niet vooraf ingevulde
+> formuliervelden kun je `pdirekt.submit_form` gebruiken met een eigen
+> `special_data`-object.
 
 Alle services hebben `supports_response` aan staan. In een script kunt je het
 antwoord opvragen met `response_variable`:
