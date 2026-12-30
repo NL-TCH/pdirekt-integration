@@ -73,3 +73,150 @@ submit_form:
       description: Alleen nodig bij meerdere P-Direkt-configuraties
       selector:
         text:
+
+register_leave:
+  name: P-Direkt verlof registreren
+  description: >-
+    Registreer verlof via POST /api/v1/leave. Gebruik check_only=true om alleen
+    te controleren zonder op te slaan.
+  fields:
+    start_date:
+      name: Startdatum
+      description: Eerste dag (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    end_date:
+      name: Einddatum
+      description: Laatste dag (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    absence_type:
+      name: Verlofsoort
+      description: Code uit de sensor Verlofsoorten, bijv. 0110 (Vakantie-uren)
+      required: true
+      selector:
+        text:
+    hours:
+      name: Uren
+      description: Aantal verlofuren
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: 0.5
+          unit_of_measurement: uur
+          mode: box
+    check_only:
+      name: Alleen controleren
+      description: true = alleen controleren (droog), false = daadwerkelijk registreren
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere P-Direkt-configuraties
+      selector:
+        text:
+
+change_leave:
+  name: P-Direkt verlof wijzigen
+  description: >-
+    Wijzig een bestaande verlofregistratie via POST /api/v1/leaveChange.
+    Gebruik check_only=true om alleen te controleren zonder op te slaan.
+  fields:
+    old_start_date:
+      name: Oude startdatum
+      description: Huidige startdatum (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    old_end_date:
+      name: Oude einddatum
+      description: Huidige einddatum (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    old_absence_type:
+      name: Oude verlofsoort
+      description: Huidige verlofsoortcode
+      required: true
+      selector:
+        text:
+    old_hours:
+      name: Oude uren
+      description: Huidig aantal uren
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: 0.5
+          unit_of_measurement: uur
+          mode: box
+    new_start_date:
+      name: Nieuwe startdatum
+      description: Nieuwe startdatum (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    new_end_date:
+      name: Nieuwe einddatum
+      description: Nieuwe einddatum (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    new_absence_type:
+      name: Nieuwe verlofsoort
+      description: Nieuwe verlofsoortcode
+      required: true
+      selector:
+        text:
+    new_hours:
+      name: Nieuwe uren
+      description: Nieuw aantal uren
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: 0.5
+          unit_of_measurement: uur
+          mode: box
+    check_only:
+      name: Alleen controleren
+      description: true = alleen controleren (droog), false = daadwerkelijk wijzigen
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere P-Direkt-configuraties
+      selector:
+        text:
+
+delete_leave:
+  name: P-Direkt verlof verwijderen
+  description: >-
+    Verwijder een bestaande verlofregistratie via POST
+    /api/v1/leaveDelete/{request_id}/{status}.
+  fields:
+    request_id:
+      name: Request ID
+      description: De id van de verlofregistratie (uit de sensor Verlofregistraties)
+      required: true
+      selector:
+        text:
+    status:
+      name: Status
+      description: Status van de registratie, meestal POSTED
+      default: POSTED
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere P-Direkt-configuraties
+      selector:
+        text:

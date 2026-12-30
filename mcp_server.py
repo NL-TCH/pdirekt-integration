@@ -5,7 +5,8 @@ P-Direkt MCP-server (Model Context Protocol, stdio).
 Stelt read-only tools beschikbaar aan AI-clients (Claude Desktop, andere
 MCP-clients) om vragen te beantwoorden over je eigen P-Direkt-gegevens
 (verlof, salarisoverzicht, personeelskaart, status). Met PDIREKT_ALLOW_WRITE=1
-komen daar optioneel schrijftools bij (api_write, submit_form).
+komen daar optioneel schrijftools bij (api_write, submit_form, register_leave,
+change_leave, delete_leave).
 
 Veiligheid:
 - Standaard alleen read-only. Schrijfacties zijn opt-in via
@@ -19,6 +20,7 @@ Veiligheid:
 import json
 import os
 import sys
+from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -55,6 +57,33 @@ def _validate_base_path(base, path):
     if not isinstance(path, str) or not path.startswith("/") or ".." in path:
         raise ValueError("path moet met '/' beginnen en mag geen '..' bevatten")
     return base, path
+
+
+def _iso_date(value, field):
+    text = str(value or "").strip()
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"{field} moet een datum zijn als JJJJ-MM-DD") from exc
+    return parsed.isoformat()
+
+
+def _hours(value, field="hours", allow_zero=False):
+    try:
+        hours = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} moet een getal zijn") from exc
+    if hours < 0 or (hours == 0 and not allow_zero):
+        raise ValueError(f"{field} moet groter dan 0 zijn")
+    return hours
+
+
+def _safe_path_part(value, field):
+    text = str(value or "").strip()
+    if (not text or "/" in text or "\\" in text or ".." in text
+            or any(char.isspace() for char in text)):
+        raise ValueError(f"{field} bevat ongeldige tekens")
+    return text
 
 
 def get_client():
@@ -131,6 +160,18 @@ def tool_defs():
         {"name": "get_salary_overview",
          "description": "Overzicht van beschikbare salarisstroken/jaaropgaven.",
          "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "get_leave_requests",
+         "description": "Lijst van verlofregistraties (datum, soort, uren, status, id).",
+         "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "get_leave_types",
+         "description": "Beschikbare verlofsoorten en saldo op een datum (standaard vandaag).",
+         "inputSchema": {
+             "type": "object",
+             "properties": {
+                 "date": {"type": "string",
+                          "description": "Datum JJJJ-MM-DD (optioneel, standaard vandaag)"},
+             },
+         }},
         {"name": "get_maintenance_status",
          "description": "Onderhoudsstatus van P-Direkt.",
          "inputSchema": {"type": "object", "properties": {}}},
@@ -203,6 +244,58 @@ def tool_defs():
                  },
                  "required": ["scenario", "event"],
              }},
+            {"name": "register_leave",
+             "description": "Registreer verlof via POST /api/v1/leave. Gebruik check_only=true "
+                            "om alleen te controleren zonder op te slaan. Alleen actief met "
+                            "PDIREKT_ALLOW_WRITE=1.",
+             "inputSchema": {
+                 "type": "object",
+                 "properties": {
+                     "start_date": {"type": "string", "description": "JJJJ-MM-DD"},
+                     "end_date": {"type": "string", "description": "JJJJ-MM-DD"},
+                     "absence_type": {"type": "string",
+                                      "description": "Code uit get_leave_types, bijv. 0110"},
+                     "hours": {"type": "number", "description": "Aantal uren"},
+                     "check_only": {"type": "boolean", "default": False,
+                                    "description": "true = alleen controleren; false = registreren"},
+                     "include_sensitive": {"type": "boolean", "default": False},
+                 },
+                 "required": ["start_date", "end_date", "absence_type", "hours"],
+             }},
+            {"name": "change_leave",
+             "description": "Wijzig een verlofregistratie via POST /api/v1/leaveChange. "
+                            "Alleen actief met PDIREKT_ALLOW_WRITE=1.",
+             "inputSchema": {
+                 "type": "object",
+                 "properties": {
+                     "old_start_date": {"type": "string"},
+                     "old_end_date": {"type": "string"},
+                     "old_absence_type": {"type": "string"},
+                     "old_hours": {"type": "number"},
+                     "new_start_date": {"type": "string"},
+                     "new_end_date": {"type": "string"},
+                     "new_absence_type": {"type": "string"},
+                     "new_hours": {"type": "number"},
+                     "check_only": {"type": "boolean", "default": False},
+                     "include_sensitive": {"type": "boolean", "default": False},
+                 },
+                 "required": ["old_start_date", "old_end_date", "old_absence_type",
+                              "old_hours", "new_start_date", "new_end_date",
+                              "new_absence_type", "new_hours"],
+             }},
+            {"name": "delete_leave",
+             "description": "Verwijder een verlofregistratie via POST "
+                            "/api/v1/leaveDelete/{request_id}/{status}. Alleen actief met "
+                            "PDIREKT_ALLOW_WRITE=1.",
+             "inputSchema": {
+                 "type": "object",
+                 "properties": {
+                     "request_id": {"type": "string"},
+                     "status": {"type": "string", "default": "POSTED"},
+                     "include_sensitive": {"type": "boolean", "default": False},
+                 },
+                 "required": ["request_id"],
+             }},
         ])
     return tools
 
@@ -230,6 +323,12 @@ def call_tool(name, args):
         return cli.call("GET", "/authorisation", base="/api/v1")
     if name == "get_salary_overview":
         return cli.call("GET", "/overview", base="/salary/v1")
+    if name == "get_leave_requests":
+        return cli.call("GET", "/leave", base="/api/v1")
+    if name == "get_leave_types":
+        day = args.get("date") or date.today().isoformat()
+        day = _iso_date(day, "date")
+        return cli.call("GET", f"/leaveTypes/{day}", base="/api/v1")
     if name == "get_maintenance_status":
         return cli.call("GET", "/status/status", base="/api_maint/v1")
     if name == "get_registration_status":
@@ -275,6 +374,54 @@ def call_tool(name, args):
         if "specialData" in args:
             body["specialData"] = args.get("specialData")
         return cli.call("POST", "/form", base="/api/v1", data=body)
+    if name == "register_leave":
+        if not write_tools_enabled():
+            raise ValueError("Schrijfacties staan uit; start de server met PDIREKT_ALLOW_WRITE=1")
+        start = _iso_date(args.get("start_date"), "start_date")
+        end = _iso_date(args.get("end_date"), "end_date")
+        if end < start:
+            raise ValueError("end_date mag niet voor start_date liggen")
+        body = {
+            "startDate": start,
+            "endDate": end,
+            "absenceType": str(args.get("absence_type") or "").strip(),
+            "hours": _hours(args.get("hours")),
+            "checkOnly": bool(args.get("check_only", False)),
+        }
+        if not body["absenceType"]:
+            raise ValueError("absence_type is verplicht")
+        return cli.call("POST", "/leave", base="/api/v1", data=body)
+    if name == "change_leave":
+        if not write_tools_enabled():
+            raise ValueError("Schrijfacties staan uit; start de server met PDIREKT_ALLOW_WRITE=1")
+        old_start = _iso_date(args.get("old_start_date"), "old_start_date")
+        old_end = _iso_date(args.get("old_end_date"), "old_end_date")
+        new_start = _iso_date(args.get("new_start_date"), "new_start_date")
+        new_end = _iso_date(args.get("new_end_date"), "new_end_date")
+        if old_end < old_start or new_end < new_start:
+            raise ValueError("einddatum mag niet voor startdatum liggen")
+        body = {
+            "startDateOld": old_start,
+            "endDateOld": old_end,
+            "absenceTypeOld": str(args.get("old_absence_type") or "").strip(),
+            "hoursOld": _hours(args.get("old_hours"), "old_hours", allow_zero=True),
+            "startDate": new_start,
+            "endDate": new_end,
+            "absenceType": str(args.get("new_absence_type") or "").strip(),
+            "hours": _hours(args.get("new_hours"), "new_hours"),
+            "checkOnly": bool(args.get("check_only", False)),
+        }
+        if not body["absenceTypeOld"] or not body["absenceType"]:
+            raise ValueError("absence_type is verplicht")
+        return cli.call("POST", "/leaveChange", base="/api/v1", data=body)
+    if name == "delete_leave":
+        if not write_tools_enabled():
+            raise ValueError("Schrijfacties staan uit; start de server met PDIREKT_ALLOW_WRITE=1")
+        request_id = _safe_path_part(args.get("request_id"), "request_id")
+        status = _safe_path_part(args.get("status", "POSTED"), "status")
+        return cli.call(
+            "POST", f"/leaveDelete/{request_id}/{status}", base="/api/v1"
+        )
     raise ValueError(f"Onbekende tool: {name}")
 
 

@@ -74,6 +74,21 @@
       },
       "bevallingsverlof_days": {
         "name": "Bevallingsverlof"
+      },
+      "leave_types_count": {
+        "name": "Verlofsoorten met saldo"
+      },
+      "leave_balance_count": {
+        "name": "Verlofbalans (regels)"
+      },
+      "leave_requests_count": {
+        "name": "Verlofregistraties"
+      },
+      "next_leave_start": {
+        "name": "Volgend verlof startdatum"
+      },
+      "salary_documents_count": {
+        "name": "Salarisdocumenten"
       }
     },
     "binary_sensor": {

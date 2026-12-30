@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
@@ -47,6 +48,31 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
         icon="mdi:baby-carriage",
         native_unit_of_measurement="dagen",
     ),
+    SensorEntityDescription(
+        key="leave_types_count",
+        translation_key="leave_types_count",
+        icon="mdi:format-list-bulleted",
+    ),
+    SensorEntityDescription(
+        key="leave_balance_count",
+        translation_key="leave_balance_count",
+        icon="mdi:scale-balance",
+    ),
+    SensorEntityDescription(
+        key="leave_requests_count",
+        translation_key="leave_requests_count",
+        icon="mdi:calendar-check",
+    ),
+    SensorEntityDescription(
+        key="next_leave_start",
+        translation_key="next_leave_start",
+        icon="mdi:calendar-start",
+    ),
+    SensorEntityDescription(
+        key="salary_documents_count",
+        translation_key="salary_documents_count",
+        icon="mdi:file-document-multiple",
+    ),
 )
 
 
@@ -57,6 +83,13 @@ def _section(data: Any, name: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _as_list(data: Any, name: str) -> list[Any]:
+    if not isinstance(data, dict):
+        return []
+    value = data.get(name)
+    return value if isinstance(value, list) else []
+
+
 def _int_or_none(value: Any) -> int | None:
     if value is None or isinstance(value, bool):
         return None
@@ -64,6 +97,46 @@ def _int_or_none(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _float_or_none(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _future_requests(data: Any) -> list[dict[str, Any]]:
+    today = date.today().isoformat()
+    items = [
+        item
+        for item in _as_list(data, "leave_requests")
+        if isinstance(item, dict)
+        and str(item.get("startDate") or "") >= today
+        and str(item.get("startDate") or "")
+    ]
+    items.sort(
+        key=lambda item: (
+            str(item.get("startDate") or ""),
+            str(item.get("endDate") or ""),
+        )
+    )
+    return items
+
+
+def _request_attrs(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": item.get("requestId"),
+        "start": item.get("startDate"),
+        "eind": item.get("endDate"),
+        "uren": item.get("durationHours"),
+        "soort": item.get("absenceText"),
+        "status": item.get("status"),
+        "wijzigbaar": item.get("actionModify") == "X",
+        "verwijderbaar": item.get("actionDelete") == "X",
+    }
 
 
 def _extract(key: str, data: Any) -> Any:
@@ -79,6 +152,32 @@ def _extract(key: str, data: Any) -> Any:
         return _int_or_none(_section(data, "next_leave").get("days"))
     if key == "bevallingsverlof_days":
         return _int_or_none(_section(data, "bevallingsverlof").get("dagen"))
+    if key == "leave_types_count":
+        if not isinstance(data, dict) or "leave_types" not in data:
+            return None
+        count = 0
+        for item in _as_list(data, "leave_types"):
+            if not isinstance(item, dict):
+                continue
+            remaining = _float_or_none(item.get("remaining"))
+            if remaining is not None and remaining > 0:
+                count += 1
+        return count
+    if key == "leave_balance_count":
+        if not isinstance(data, dict) or "leave_balance" not in data:
+            return None
+        return len(_as_list(data, "leave_balance"))
+    if key == "leave_requests_count":
+        if not isinstance(data, dict) or "leave_requests" not in data:
+            return None
+        return len(_as_list(data, "leave_requests"))
+    if key == "next_leave_start":
+        future = _future_requests(data)
+        return future[0].get("startDate") if future else None
+    if key == "salary_documents_count":
+        overview = _section(data, "salary_overview")
+        docs = overview.get("salaryDocuments")
+        return len(docs) if isinstance(docs, list) else None
     return None
 
 
@@ -113,11 +212,81 @@ class PDirectSensor(CoordinatorEntity[PDirectCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        if self.entity_description.key == "next_leave_days":
-            next_leave = _section(self.coordinator.data, "next_leave")
+        key = self.entity_description.key
+        data = self.coordinator.data
+        if key == "next_leave_days":
+            next_leave = _section(data, "next_leave")
             return {
                 "future_leave": next_leave.get("futureLeave"),
                 "image": next_leave.get("image"),
+            }
+        if key == "leave_types_count":
+            return {
+                "soorten": [
+                    {
+                        "code": item.get("absenceType"),
+                        "naam": item.get("absenceText"),
+                        "saldo": item.get("remaining"),
+                        "bijzonder": item.get("special"),
+                    }
+                    for item in _as_list(data, "leave_types")
+                    if isinstance(item, dict)
+                ]
+            }
+        if key == "leave_balance_count":
+            return {
+                "regels": [
+                    {
+                        "type": item.get("timeType"),
+                        "omschrijving": item.get("timeTypeText"),
+                        "recht": item.get("entitlement"),
+                        "restant": item.get("remaining"),
+                        "overdraagbaar": item.get("transferable"),
+                        "overdracht_datum": item.get("transferDatum") or None,
+                    }
+                    for item in _as_list(data, "leave_balance")
+                    if isinstance(item, dict)
+                ]
+            }
+        if key == "leave_requests_count":
+            requests = [
+                item for item in _as_list(data, "leave_requests")
+                if isinstance(item, dict)
+            ]
+            requests.sort(
+                key=lambda item: str(item.get("startDate") or ""), reverse=True
+            )
+            return {
+                "komend": [_request_attrs(item) for item in _future_requests(data)],
+                "registraties": [_request_attrs(item) for item in requests],
+            }
+        if key == "next_leave_start":
+            future = _future_requests(data)
+            if not future:
+                return {}
+            first = future[0]
+            return {
+                "eind": first.get("endDate"),
+                "soort": first.get("absenceText"),
+                "uren": first.get("durationHours"),
+                "status": first.get("status"),
+                "id": first.get("requestId"),
+            }
+        if key == "salary_documents_count":
+            overview = _section(data, "salary_overview")
+            docs = overview.get("salaryDocuments")
+            docs = docs if isinstance(docs, list) else []
+            return {
+                "volledig": overview.get("complete"),
+                "documenten": [
+                    {
+                        "id": item.get("documentId"),
+                        "naam": item.get("name"),
+                        "type": item.get("documentType"),
+                    }
+                    for item in docs
+                    if isinstance(item, dict)
+                ],
             }
         return {}
 

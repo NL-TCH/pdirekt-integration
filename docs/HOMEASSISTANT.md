@@ -84,6 +84,11 @@ Er zijn twee manieren:
    - **Dagen tot salaris**
    - **Dagen tot volgend verlof**
    - **Bevallingsverlof**
+   - **Verlofsoorten met saldo** — attribuut `soorten` bevat codes, namen en saldi
+   - **Verlofbalans (regels)** — attribuut `regels` bevat recht, restant en overdracht
+   - **Verlofregistraties** — attribuut `komend` en `registraties` met id, datums, uren en status
+   - **Volgend verlof startdatum**
+   - **Salarisdocumenten** — attribuut `documenten` met namen en typen
    - **Onderhoud actief** (binaire sensor)
 
    De exacte entity-ID's hangen af van je Home Assistant-taal en naamgeving,
@@ -186,7 +191,7 @@ zichzelf. De PIN wordt niet opgeslagen.
 
 ## Schrijfacties (POST/PUT/PATCH/DELETE)
 
-De integratie heeft twee services. Je vindt ze in Home Assistant onder
+De integratie heeft vijf services. Je vindt ze in Home Assistant onder
 **Ontwikkelaarshulpmiddelen → Acties** (Developer tools → Actions) en je kunt
 ze gebruiken in scripts en automatiseringen.
 
@@ -240,9 +245,63 @@ data:
     postcode: "1234AB"
 ```
 
+### `pdirekt.register_leave`
+
+Verlof registreren via `POST /api/v1/leave`. Velden:
+
+- `start_date` (verplicht): eerste dag, `JJJJ-MM-DD`
+- `end_date` (verplicht): laatste dag, `JJJJ-MM-DD`
+- `absence_type` (verplicht): code uit de attributen van **Verlofsoorten met
+  saldo**, bijvoorbeeld `0110` voor Vakantie-uren
+- `hours` (verplicht): aantal verlofuren
+- `check_only` (optioneel, standaard `false`): `true` controleert alleen en
+  slaat niets op; `false` registreert echt
+- `entry_id` (optioneel)
+
+```yaml
+action: pdirekt.register_leave
+data:
+  start_date: "2027-01-04"
+  end_date: "2027-01-04"
+  absence_type: "0110"
+  hours: 8
+  check_only: true
+```
+
+Het antwoord bevat bij `check_only: true` onder meer `balance` met
+`remainingBefore`, `remainingAfter` en `deducted`.
+
+### `pdirekt.change_leave`
+
+Bestaande verlofregistratie wijzigen via `POST /api/v1/leaveChange`. Velden:
+`old_start_date`, `old_end_date`, `old_absence_type`, `old_hours`,
+`new_start_date`, `new_end_date`, `new_absence_type`, `new_hours`, optioneel
+`check_only` en `entry_id`.
+
+```yaml
+action: pdirekt.change_leave
+data:
+  old_start_date: "2026-01-12"
+  old_end_date: "2026-01-12"
+  old_absence_type: "0110"
+  old_hours: 4
+  new_start_date: "2026-01-13"
+  new_end_date: "2026-01-13"
+  new_absence_type: "0110"
+  new_hours: 4
+  check_only: true
+```
+
+### `pdirekt.delete_leave`
+
+Verlofregistratie verwijderen via
+`POST /api/v1/leaveDelete/{request_id}/{status}`. Velden: `request_id`
+(verplicht, te vinden in de attributen van **Verlofregistraties**), `status`
+(optioneel, standaard `POSTED`) en `entry_id`.
+
 ### Antwoord van een service
 
-Beide services hebben `supports_response` aan staan. In een script kunt je het
+Alle services hebben `supports_response` aan staan. In een script kunt je het
 antwoord opvragen met `response_variable`:
 
 ```yaml

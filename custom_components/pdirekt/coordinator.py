@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from homeassistant.components import persistent_notification
@@ -119,10 +119,27 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         return "", ""
 
+    def _optional_call(self, method: str, path: str, base: str = "/api/v1") -> Any:
+        """Call een extra endpoint; fouten mogen de kern-sensoren niet breken."""
+        try:
+            return self.api.call(method, path, base=base)
+        except PDirectApiError as err:
+            if _is_auth_error(err):
+                raise
+            _LOGGER.warning(
+                "P-Direkt extra endpoint %s mislukt (HTTP %s)", path, err.status_code
+            )
+            return None
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning(
+                "P-Direkt extra endpoint %s fout (%s)", path, type(err).__name__
+            )
+            return None
+
     def _fetch_sync(self) -> dict[str, Any]:
         api = self.api
         try:
-            return {
+            data = {
                 "leave_total": api.call("GET", "/leaveBalanceTotal", base="/api/v1"),
                 "next_pay": api.call("GET", "/nextPay", base="/api/v1"),
                 "next_leave": api.call("GET", "/nextLeave", base="/api/v1"),
@@ -136,6 +153,17 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if kind:
                 raise PDirectMaintenanceError(kind, maintenance_message) from err
             raise
+
+        today = date.today().isoformat()
+        data["leave_requests"] = self._optional_call("GET", "/leave") or []
+        data["leave_balance"] = self._optional_call("GET", "/leaveBalance") or []
+        data["leave_types"] = (
+            self._optional_call("GET", f"/leaveTypes/{today}") or []
+        )
+        data["salary_overview"] = (
+            self._optional_call("GET", "/overview", base="/salary/v1") or {}
+        )
+        return data
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:

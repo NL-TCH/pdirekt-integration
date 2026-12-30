@@ -74,6 +74,21 @@
       },
       "bevallingsverlof_days": {
         "name": "Birth leave"
+      },
+      "leave_types_count": {
+        "name": "Leave types with balance"
+      },
+      "leave_balance_count": {
+        "name": "Leave balance (lines)"
+      },
+      "leave_requests_count": {
+        "name": "Leave requests"
+      },
+      "next_leave_start": {
+        "name": "Next leave start date"
+      },
+      "salary_documents_count": {
+        "name": "Salary documents"
       }
     },
     "binary_sensor": {

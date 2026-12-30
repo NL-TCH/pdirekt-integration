@@ -142,6 +142,61 @@ Server-side autorisatie kan per scenario verschillen. Zo gaven `YZSV` en
 `YGUK` op het geteste account een autorisatiefout, terwijl `IKB`, `YWGV`,
 `YOV4`, `YZVF`, `YHYB` en `TRAJECT` read-only acties wel werkten.
 
+## Verlof endpoints
+
+Naast `/form` gebruikt de app aparte endpoints voor gewoon verlof:
+
+- `GET /api/v1/leave` — lijst van verlofregistraties met `requestId`,
+  `leaveKey`, `status` (bijv. `POSTED`), `absenceType`, `absenceText`,
+  `startDate`, `endDate`, `durationHours`, `operation`, `actionModify`,
+  `actionDelete`, `specialLeave`, `related`.
+- `GET /api/v1/leaveTypes/<JJJJ-MM-DD>` — beschikbare verlofsoorten op die
+  datum, met `absenceType`, `absenceText`, `remaining`, `special`, `details`.
+  Een datum is verplicht; alleen een jaar of maand geeft een API-fout.
+- `POST /api/v1/leave` — verlof controleren of registreren:
+
+  ```json
+  {
+    "startDate": "2027-01-04",
+    "endDate": "2027-01-04",
+    "absenceType": "0110",
+    "hours": 8.0,
+    "checkOnly": true
+  }
+  ```
+
+  Met `checkOnly: true` controleert de server alleen (droog) en slaat niets
+  op; de-response bevat `leave`, `balance` (`remainingBefore`,
+  `remainingAfter`, `deducted`) en `message`. Met `checkOnly: false` wordt de
+  registratie daadwerkelijk aangemaakt.
+
+- `POST /api/v1/leaveChange` — bestaande registratie wijzigen. Body:
+
+  ```json
+  {
+    "startDateOld": "2026-01-12",
+    "endDateOld": "2026-01-12",
+    "absenceTypeOld": "0110",
+    "hoursOld": 4.0,
+    "startDate": "2026-01-13",
+    "endDate": "2026-01-13",
+    "absenceType": "0110",
+    "hours": 4.0,
+    "checkOnly": true
+  }
+  ```
+
+  Ook hier is `checkOnly: true` een droog-run; de-response kan naast `leave`,
+  `balance` en `message` ook `schedule` bevatten.
+
+- `POST /api/v1/leaveDelete/<requestId>/<status>` — bestaande registratie
+  verwijderen. De app gebruikt hiervoor `POST` (niet `DELETE`) met het
+  `requestId` en de `status` (meestal `POSTED`) uit `GET /leave`.
+
+In de Home Assistant-integratie zijn deze acties beschikbaar als services
+`pdirekt.register_leave`, `pdirekt.change_leave` en `pdirekt.delete_leave`;
+de MCP-server heeft hiervoor tools achter `PDIREKT_ALLOW_WRITE=1`.
+
 ## Statuscodes en fouten
 
 - `HTTP 4xx/5xx` kan een versleuteld `message`-veld bevatten. De client

@@ -256,8 +256,9 @@ Korte stappen:
 5. Kies **Nieuwe QR-activatie**, plak de QR-string (`apiKey$tmpPrivateKey`)
    en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt niet opgeslagen.
 6. Klaar: je krijgt sensoren voor verlof (uren/weken), dagen tot salaris,
-   dagen tot volgend verlof, bevallingsverlof en een binaire sensor voor
-   onderhoud.
+   dagen tot volgend verlof, bevallingsverlof, verlofsoorten met saldo,
+   verlofbalans, verlofregistraties, startdatum volgend verlof,
+   salarisdocumenten en een binaire sensor voor onderhoud.
 
 Heb je al eerder geactiveerd en een `creds.json`, kies dan **Bestaande
 creds.json (geavanceerd)** en plak `apiKey`, `privateKey` en optioneel
@@ -268,24 +269,35 @@ de lees-endpoints op. Je Home Assistant heeft internettoegang nodig tot
 `api.p-direkt.nl`. De integratie bewaart `api_key`, `private_key` en
 `session` in de Home Assistant-configuratie; bescherm je back-ups.
 
-Voor schrijfacties heeft de integratie twee expliciete services (alleen
+Voor schrijfacties heeft de integratie vijf expliciete services (alleen
 aanroepen als je weet wat je doet):
 
 - `pdirekt.call_api` — willekeurige `GET`/`POST`/`PUT`/`PATCH`/`DELETE` op de
   P-Direkt API.
 - `pdirekt.submit_form` — `POST /api/v1/form` met `scenario`, `event` en
   optionele `special_data`.
+- `pdirekt.register_leave` — verlof registreren (`start_date`, `end_date`,
+  `absence_type`, `hours`, optioneel `check_only`).
+- `pdirekt.change_leave` — bestaande verlofregistratie wijzigen (oude en
+  nieuwe periode/soort/uren, optioneel `check_only`).
+- `pdirekt.delete_leave` — verlofregistratie verwijderen (`request_id`,
+  optioneel `status`).
 
-Voorbeeld in een script of automatisering (Developer tools → Acties):
+Voorbeeld: eerst controleren zonder op te slaan (`check_only: true`), daarna
+pas echt registreren (`check_only: false`):
 
 ```yaml
-action: pdirekt.submit_form
+action: pdirekt.register_leave
 data:
-  scenario: TRAJECT
-  event: SEND
-  special_data:
-    postcode: "1234AB"
+  start_date: "2027-01-04"
+  end_date: "2027-01-04"
+  absence_type: "0110"
+  hours: 8
+  check_only: true
 ```
+
+De beschikbare `absence_type`-codes en saldi staan in de attributen van de
+sensor **Verlofsoorten met saldo**.
 
 Zie [Schrijfacties in Home Assistant](docs/HOMEASSISTANT.md#schrijfacties-postputpatchdelete)
 voor uitleg en voorbeelden.
@@ -465,12 +477,17 @@ Of gebruik een MCP-configuratiebestand van je client met dezelfde `command`,
 | `get_employee_study` | Opleidingen |
 | `get_authorisation` | Autorisaties/processen |
 | `get_salary_overview` | Salarisoverzicht |
+| `get_leave_requests` | Verlofregistraties |
+| `get_leave_types` | Beschikbare verlofsoorten/saldo op een datum |
 | `get_maintenance_status` | Onderhoudsstatus |
 | `get_registration_status` | Registratiestatus |
 | `form_readonly` | Read-only formulieractie (bijv. `IKB`/`INIT`) |
 | `api_get` | Overige read-only GET op de API |
 | `api_write` | Alleen met `PDIREKT_ALLOW_WRITE=1`: POST/PUT/PATCH/DELETE op de API |
 | `submit_form` | Alleen met `PDIREKT_ALLOW_WRITE=1`: formulier versturen (`SEND`/`SAVE` e.d.) |
+| `register_leave` | Alleen met `PDIREKT_ALLOW_WRITE=1`: verlof registreren (of `check_only` controleren) |
+| `change_leave` | Alleen met `PDIREKT_ALLOW_WRITE=1`: verlofregistratie wijzigen |
+| `delete_leave` | Alleen met `PDIREKT_ALLOW_WRITE=1`: verlofregistratie verwijderen |
 
 Standaard worden gevoelige persoonsgegevens in alle tool-resultaten gemaskeerd
 met `"[verborgen]"`. Wil je dat een AI wél echte persoonsgegevens ziet, geef
@@ -505,8 +522,13 @@ onder voorbehoud; P-Direkt kan ze wijzigen.
 | `/api/v1` | `/nextPay` | `dagen` tot volgende salaris |
 | `/api/v1` | `/nextLeave` | `futureLeave`, `days`, `image` |
 | `/api/v1` | `/bevallingsverlof` | `dagen` bevallingsverlof |
+| `/api/v1` | `/leave` | Lijst van verlofregistraties (`requestId`, datums, soort, uren, status, acties) |
+| `/api/v1` | `/leaveTypes/<datum>` | Beschikbare verlofsoorten en saldo op die datum (JJJJ-MM-DD) |
 | `/api/v1` | `/leaveBalance` | Verlofsoorten (recht, restant, overdracht, vervaldatum) |
 | `/api/v1` | `/leaveBalanceTotal` | `hours`, `weeks`, `showWeeks` |
+| `/api/v1` | `/leave` (POST) | Verlof controleren (`checkOnly: true`) of registreren (`checkOnly: false`) |
+| `/api/v1` | `/leaveChange` (POST) | Bestaande verlofregistratie wijzigen (`checkOnly` voor controle) |
+| `/api/v1` | `/leaveDelete/<request_id>/<status>` (POST) | Verlofregistratie verwijderen |
 | `/api/v1` | `/form` (POST) | Formulieracties met `scenario` en `event` |
 | `/salary/v1` | `/overview` | `salaryDocuments`, `complete` |
 | `/api_maint/v1` | `/status/status` | Onderhoudsstatus |
