@@ -282,6 +282,19 @@ aanroepen als je weet wat je doet):
   nieuwe periode/soort/uren, optioneel `check_only`).
 - `pdirekt.delete_leave` — verlofregistratie verwijderen (`request_id`,
   optioneel `status`).
+- `pdirekt.update_marital_status` — burgerlijke staat wijzigen (`code`, `date`).
+- `pdirekt.update_name` — naamgegevens wijzigen (`nickname`, `prefix2`,
+  `partnername`, `title`, `title2`, `nameformat`; alleen opgegeven velden).
+- `pdirekt.update_iban` / `pdirekt.delete_iban` — bankrekening wijzigen of
+  verwijderen.
+- `pdirekt.update_private_phone` / `pdirekt.update_business_phone` —
+  telefoonnummers wijzigen.
+- `pdirekt.update_home_address` / `pdirekt.delete_home_address` — woonadres
+  toevoegen of verwijderen.
+- `pdirekt.add_emergency_contact` / `pdirekt.delete_emergency_contact` —
+  noodcontact toevoegen of verwijderen.
+- `pdirekt.add_postal_address` / `pdirekt.delete_postal_address` — tijdelijk
+  postadres toevoegen of beëindigen.
 
 Voorbeeld: eerst controleren zonder op te slaan (`check_only: true`), daarna
 pas echt registreren (`check_only: false`):

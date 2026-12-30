@@ -220,3 +220,349 @@ delete_leave:
       description: Alleen nodig bij meerdere P-Direkt-configuraties
       selector:
         text:
+
+update_marital_status:
+  name: P-Direkt burgerlijke staat wijzigen
+  description: >-
+    Wijzig je burgerlijke staat via POST /api/v1/burgerstaatSubmit.
+    Codes: 0 ongehuwd, 1 gehuwd, 2 geregistreerd partnerschap, 3 samenlevend
+    met contract, 4 samenlevend zonder contract, 5 duurzaam gescheiden,
+    6 weduwe/weduwnaar, 9 n.v.t.
+  fields:
+    code:
+      name: Burgerlijke staat code
+      description: Code uit de lijst (bijv. 1 voor gehuwd)
+      required: true
+      selector:
+        text:
+    date:
+      name: Datum
+      description: Datum waarop de burgerlijke staat wijzigt (JJJJ-MM-DD)
+      required: true
+      selector:
+        date:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+update_name:
+  name: P-Direkt naamgegevens wijzigen
+  description: >-
+    Wijzig naamgegevens via POST /api/v1/employeeNameSubmit. Alleen opgegeven
+    velden worden aangepast; overige huidige waarden blijven behouden.
+  fields:
+    nickname:
+      name: Roepnaam
+      selector:
+        text:
+    prefix2:
+      name: Voorvoegsel(s) partner
+      description: Code uit de lijst van /employeeName (prefix2)
+      selector:
+        text:
+    partnername:
+      name: Achternaam partner
+      selector:
+        text:
+    title:
+      name: Titel(s) voor
+      description: Code uit de lijst van /employeeName (title)
+      selector:
+        text:
+    title2:
+      name: Titel(s) achter
+      description: Code uit de lijst van /employeeName (title2)
+      selector:
+        text:
+    nameformat:
+      name: Naamopmaak
+      description: 0 t/m 3 (formatcode uit /employeeName)
+      selector:
+        number:
+          min: 0
+          max: 3
+          step: 1
+          mode: box
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+update_iban:
+  name: P-Direkt rekeningnummer wijzigen
+  description: >-
+    Wijzig je bankrekening via POST /api/v1/employeeIbanSubmit. Let op: dit
+    wijzigt je salarisrekening.
+  fields:
+    iban:
+      name: IBAN
+      required: true
+      selector:
+        text:
+    start_date:
+      name: Ingangsdatum
+      description: Vanaf welke datum wijzigt het rekeningnummer?
+      required: true
+      selector:
+        date:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+delete_iban:
+  name: P-Direkt rekeningnummer verwijderen
+  description: >-
+    Verwijder een bestaande bankrekening via DELETE /api/v1/employeeIbanSubmit.
+  fields:
+    start_date:
+      name: Startdatum van de rekening
+      description: Startdatum van de bestaande rekening (JJJJ-MM-DD of JJJJMMDD)
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+update_private_phone:
+  name: P-Direkt privételefoon wijzigen
+  description: Wijzig je privételefoonnummer via POST /api/v1/employeePrivatePhoneSubmit.
+  fields:
+    phone:
+      name: Telefoonnummer
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+update_business_phone:
+  name: P-Direkt zakelijke telefoon wijzigen
+  description: Wijzig je zakelijke telefoonnummer via POST /api/v1/employeeBusinessPhoneSubmit.
+  fields:
+    phone:
+      name: Telefoonnummer
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+update_home_address:
+  name: P-Direkt woonadres wijzigen
+  description: >-
+    Voeg een nieuw woonadres toe via POST /api/v1/employeeAddressSubmit.
+    P-Direkt gebruikt het nieuwe adres vanaf de ingangsdatum.
+  fields:
+    start_date:
+      name: Ingangsdatum
+      required: true
+      selector:
+        date:
+    postcode:
+      name: Postcode
+      required: true
+      selector:
+        text:
+    house_number:
+      name: Huisnummer
+      required: true
+      selector:
+        text:
+    addition:
+      name: Toevoeging
+      selector:
+        text:
+    street:
+      name: Straat
+      required: true
+      selector:
+        text:
+    residence:
+      name: Woonplaats
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+delete_home_address:
+  name: P-Direkt woonadres verwijderen
+  description: >-
+    Verwijder een bestaand woonadres via DELETE /api/v1/employeeAddressSubmit.
+  fields:
+    start_date:
+      name: Startdatum van het adres
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+add_emergency_contact:
+  name: P-Direkt noodcontact toevoegen
+  description: >-
+    Voeg een noodcontact toe via POST /api/v1/noodcontactSubmit. Zonder
+    start_date geldt het contact direct; met end_date is het geldig voor een
+    periode.
+  fields:
+    contact:
+      name: Contactpersoon
+      required: true
+      selector:
+        text:
+    phone:
+      name: Telefoonnummer
+      required: true
+      selector:
+        text:
+    postcode:
+      name: Postcode
+      required: true
+      selector:
+        text:
+    house_number:
+      name: Huisnummer
+      required: true
+      selector:
+        text:
+    addition:
+      name: Toevoeging
+      selector:
+        text:
+    street:
+      name: Straat
+      required: true
+      selector:
+        text:
+    residence:
+      name: Woonplaats
+      required: true
+      selector:
+        text:
+    start_date:
+      name: Ingangsdatum (optioneel)
+      selector:
+        date:
+    end_date:
+      name: Einddatum (optioneel)
+      selector:
+        date:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+delete_emergency_contact:
+  name: P-Direkt noodcontact verwijderen
+  description: >-
+    Verwijder een noodcontact via POST /api/v1/noodcontact/{seqnr}/{start}/{end}.
+  fields:
+    seqnr:
+      name: Volgnummer
+      description: seqnr van het noodcontact (uit /api/v1/employee)
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 9999
+          step: 1
+          mode: box
+    start_date:
+      name: Startdatum
+      required: true
+      selector:
+        text:
+    end_date:
+      name: Einddatum
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+add_postal_address:
+  name: P-Direkt postadres toevoegen
+  description: >-
+    Voeg een tijdelijk postadres toe via POST /api/v1/postadresSubmit.
+  fields:
+    start_date:
+      name: Ingangsdatum
+      required: true
+      selector:
+        date:
+    postcode:
+      name: Postcode
+      required: true
+      selector:
+        text:
+    house_number:
+      name: Huisnummer
+      required: true
+      selector:
+        text:
+    addition:
+      name: Toevoeging
+      selector:
+        text:
+    street:
+      name: Straat
+      required: true
+      selector:
+        text:
+    residence:
+      name: Woonplaats
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+
+delete_postal_address:
+  name: P-Direkt postadres beëindigen
+  description: >-
+    Beëindig een bestaand postadres via DELETE /api/v1/postadres/{start}/{end}.
+  fields:
+    start_date:
+      name: Startdatum van het postadres
+      required: true
+      selector:
+        text:
+    end_date:
+      name: Einddatum
+      description: Vanaf welke datum stopt het postadres?
+      required: true
+      selector:
+        text:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere configuraties
+      selector:
+        text:
+

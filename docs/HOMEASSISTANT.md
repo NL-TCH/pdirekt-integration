@@ -191,7 +191,8 @@ zichzelf. De PIN wordt niet opgeslagen.
 
 ## Schrijfacties (POST/PUT/PATCH/DELETE)
 
-De integratie heeft vijf services. Je vindt ze in Home Assistant onder
+De integratie heeft services voor verlof, formulieren en het wijzigen van
+personeelsgegevens. Je vindt ze in Home Assistant onder
 **Ontwikkelaarshulpmiddelen → Acties** (Developer tools → Actions) en je kunt
 ze gebruiken in scripts en automatiseringen.
 
@@ -298,6 +299,42 @@ Verlofregistratie verwijderen via
 `POST /api/v1/leaveDelete/{request_id}/{status}`. Velden: `request_id`
 (verplicht, te vinden in de attributen van **Verlofregistraties**), `status`
 (optioneel, standaard `POSTED`) en `entry_id`.
+
+### Personeelsgegevens wijzigen
+
+Deze services roepen dezelfde endpoints aan als de app. Ze wijzigen echte
+gegevens; controleer de waarden in de officiële app/het portaal.
+
+- `pdirekt.update_marital_status` — `code` (0 ongehuwd, 1 gehuwd, 2
+  geregistreerd partnerschap, 3 samenlevend met contract, 4 samenlevend zonder
+  contract, 5 duurzaam gescheiden, 6 weduwe/weduwnaar, 9 n.v.t.) en `date`.
+- `pdirekt.update_name` — optioneel `nickname`, `prefix2`, `partnername`,
+  `title`, `title2`, `nameformat`; niet-opgegeven velden blijven behouden.
+- `pdirekt.update_iban` — `iban`, `start_date`; `pdirekt.delete_iban` —
+  `start_date`.
+- `pdirekt.update_private_phone` / `pdirekt.update_business_phone` — `phone`.
+- `pdirekt.update_home_address` — `start_date`, `postcode`, `house_number`,
+  optioneel `addition`, `street`, `residence`; `pdirekt.delete_home_address`
+  — `start_date`.
+- `pdirekt.add_emergency_contact` — `contact`, `phone`, `postcode`,
+  `house_number`, optioneel `addition`, `street`, `residence`, optioneel
+  `start_date` en `end_date`; `pdirekt.delete_emergency_contact` — `seqnr`,
+  `start_date`, `end_date`.
+- `pdirekt.add_postal_address` — `start_date`, `postcode`, `house_number`,
+  optioneel `addition`, `street`, `residence`; `pdirekt.delete_postal_address`
+  — `start_date`, `end_date`.
+
+Voorbeeld:
+
+```yaml
+action: pdirekt.update_private_phone
+data:
+  phone: "0612345678"
+```
+
+> Verwijderen (`delete_*`) en wijzigen van IBAN, adres of burgerlijke staat
+> zijn echte wijzigingen. Gebruik ze alleen bewust en test eerst met
+> `pdirekt.call_api` met een `GET` als je wilt controleren wat er nu staat.
 
 ### Antwoord van een service
 

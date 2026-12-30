@@ -197,6 +197,38 @@ In de Home Assistant-integratie zijn deze acties beschikbaar als services
 `pdirekt.register_leave`, `pdirekt.change_leave` en `pdirekt.delete_leave`;
 de MCP-server heeft hiervoor tools achter `PDIREKT_ALLOW_WRITE=1`.
 
+## Personeelsgegevens wijzigen
+
+De app gebruikt deze endpoints (alle POST/DELETE op `/api/v1`, bodies worden
+met `PRIVATE_KEY` versleuteld):
+
+- `POST /burgerstaatSubmit` — `{startdatum, code, datum_burger_staat}`
+  (`startdatum` is de `startdate` uit `GET /employee` → `personal`; datum als
+  `JJJJMMDD`).
+- `POST /employeeNameSubmit` — `{nickname, prefix2, partnername, title,
+  title2, nameformat}`.
+- `POST /employeeIbanSubmit` — `{iban, startdate}` (`startdate` als
+  `JJJJMMDD`).
+- `DELETE /employeeIbanSubmit` — body `{"data": {"startdate": "JJJJ-MM-DD"}}`.
+- `POST /employeePrivatePhoneSubmit` — `{phonePrivate}`.
+- `POST /employeeBusinessPhoneSubmit` — `{phoneBusiness}`.
+- `POST /employeeAddressSubmit` — `{startdate, postcode, residence, houseNo,
+  houseNoAddition, street}` (`startdate` als `JJJJMMDD`).
+- `DELETE /employeeAddressSubmit` — body
+  `{"data": {"startdate": "JJJJ-MM-DD"}}`.
+- `POST /noodcontactSubmit` — `{contactpersoon, telefoon, postcode,
+  huisnummer, toevoeging, straat, woonplaats, begindatum}` en optioneel
+  `einddatum` (datums als `JJJJMMDD`).
+- `POST /noodcontact/<seqnr>/<startdate>/<enddate>` — noodcontact
+  verwijderen (datums zoals in `GET /employee` → `personal.emergencyContact`).
+- `POST /postadresSubmit` — `{postcode, huisnummer, toevoeging, straat,
+  woonplaats, ingangsdatum: [JJJJ-MM-DD], begindatum: JJJJMMDD}`.
+- `DELETE /postadres/<startdate>/<einddatum>` — postadres beëindigen.
+
+De Home Assistant-integratie wikkelt deze in de services
+`pdirekt.update_*`, `pdirekt.delete_*`, `pdirekt.add_*`; zie
+`docs/HOMEASSISTANT.md`.
+
 ## Statuscodes en fouten
 
 - `HTTP 4xx/5xx` kan een versleuteld `message`-veld bevatten. De client
