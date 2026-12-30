@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "P-Direkt instellen",
+        "description": "Kies hoe je de integratie wilt instellen. Nieuwe gebruikers kunnen direct eenmalig de QR-string uit het P-Direkt-activatieproces gebruiken.",
+        "data": {
+          "method": "Soort instelling"
+        }
+      },
+      "qr": {
+        "title": "P-Direkt: QR-activatie",
+        "description": "Plak de QR-string (formaat apiKey$tmpPrivateKey, twee keer 64 hex-tekens gescheiden door $). De QR is eenmalig en geeft toegang tot je account; deel hem niet.",
+        "data": {
+          "qr": "QR-string"
+        }
+      },
+      "pin": {
+        "title": "P-Direkt: PIN",
+        "description": "Vul de 5-cijferige PIN twee keer in. Deze wordt gebruikt om het device te activeren en in te loggen en wordt niet opgeslagen. Probeer niet herhaaldelijk een verkeerde PIN; dat kan blokkeren. Laat dit venster open tot de installatie klaar is.",
+        "data": {
+          "pin": "PIN",
+          "pin_confirm": "PIN (herhaal)"
+        }
+      },
+      "existing": {
+        "title": "P-Direkt: bestaande creds.json",
+        "description": "Geavanceerd: plak de waarden uit je creds.json (apiKey, privateKey en optioneel session). Zonder geldige session is ook je PIN nodig om in te loggen.",
+        "data": {
+          "api_key": "API_KEY (apiKey)",
+          "private_key": "PRIVATE_KEY (privateKey)",
+          "session": "SESSION (optioneel)",
+          "pin": "PIN (optioneel)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "P-Direkt: opnieuw inloggen",
+        "description": "Je sessie is verlopen. Voer je 5-cijferige PIN in om opnieuw in te loggen. De PIN wordt niet opgeslagen.",
+        "data": {
+          "pin": "PIN"
+        }
+      }
+    },
+    "error": {
+      "invalid_qr": "QR-formaat ongeldig. Verwacht: 64 hex-tekens, $, 64 hex-tekens.",
+      "activation_failed": "QR-activatie mislukt. De QR is mogelijk verlopen of al gebruikt, of er is geen verbinding met P-Direkt.",
+      "cannot_connect": "Kan geen verbinding maken met P-Direkt. Probeer het later opnieuw.",
+      "invalid_pin": "Vul een PIN van precies 5 cijfers in.",
+      "pin_mismatch": "De twee PINs zijn niet gelijk.",
+      "pin_failed": "PIN instellen of inloggen mislukt. Controleer je PIN en probeer het niet te vaak opnieuw.",
+      "invalid_credentials": "Vul in ieder geval API_KEY en PRIVATE_KEY in.",
+      "missing_session_or_pin": "Er is geen sessie opgegeven; vul ook je PIN in om in te loggen.",
+      "invalid_auth": "Inloggen met de opgegeven gegevens mislukt. Controleer de waarden en je PIN."
+    },
+    "abort": {
+      "already_configured": "P-Direkt is al ingesteld.",
+      "reauth_successful": "Opnieuw inloggen gelukt.",
+      "reauth_failed": "Opnieuw inloggen afgebroken."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "leave_hours": {
+        "name": "Verlof resterend (uren)"
+      },
+      "leave_weeks": {
+        "name": "Verlof resterend (weken)"
+      },
+      "next_pay_days": {
+        "name": "Dagen tot salaris"
+      },
+      "next_leave_days": {
+        "name": "Dagen tot volgend verlof"
+      },
+      "bevallingsverlof_days": {
+        "name": "Bevallingsverlof"
+      }
+    },
+    "binary_sensor": {
+      "maintenance_active": {
+        "name": "Onderhoud actief"
+      }
+    }
+  }
+}

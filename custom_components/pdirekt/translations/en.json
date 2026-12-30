@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up P-Direkt",
+        "description": "Choose how to set up the integration. New users can use the one-time QR string from the P-Direkt activation process directly.",
+        "data": {
+          "method": "Setup method"
+        }
+      },
+      "qr": {
+        "title": "P-Direkt: QR activation",
+        "description": "Paste the QR string (format apiKey$tmpPrivateKey, two 64-hex strings separated by $). The QR is single-use and grants access to your account; do not share it.",
+        "data": {
+          "qr": "QR string"
+        }
+      },
+      "pin": {
+        "title": "P-Direkt: PIN",
+        "description": "Enter your 5-digit PIN twice. It is used to activate the device and log in, and is not stored. Do not repeatedly try a wrong PIN; this can lock the account/device. Keep this window open until setup is complete.",
+        "data": {
+          "pin": "PIN",
+          "pin_confirm": "PIN (repeat)"
+        }
+      },
+      "existing": {
+        "title": "P-Direkt: existing creds.json",
+        "description": "Advanced: paste the values from your creds.json (apiKey, privateKey and optionally session). Without a valid session, your PIN is also required to log in.",
+        "data": {
+          "api_key": "API_KEY (apiKey)",
+          "private_key": "PRIVATE_KEY (privateKey)",
+          "session": "SESSION (optional)",
+          "pin": "PIN (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "P-Direkt: log in again",
+        "description": "Your session has expired. Enter your 5-digit PIN to log in again. The PIN is not stored.",
+        "data": {
+          "pin": "PIN"
+        }
+      }
+    },
+    "error": {
+      "invalid_qr": "Invalid QR format. Expected: 64 hex characters, $, 64 hex characters.",
+      "activation_failed": "QR activation failed. The QR may have expired or already be used, or P-Direkt is unreachable.",
+      "cannot_connect": "Cannot connect to P-Direkt. Try again later.",
+      "invalid_pin": "Enter a PIN of exactly 5 digits.",
+      "pin_mismatch": "The two PINs do not match.",
+      "pin_failed": "Setting the PIN or logging in failed. Check your PIN and do not retry too often.",
+      "invalid_credentials": "Enter at least API_KEY and PRIVATE_KEY.",
+      "missing_session_or_pin": "No session was provided; enter your PIN as well to log in.",
+      "invalid_auth": "Logging in with the provided details failed. Check the values and your PIN."
+    },
+    "abort": {
+      "already_configured": "P-Direkt is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reauth_failed": "Re-authentication failed."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "leave_hours": {
+        "name": "Leave remaining (hours)"
+      },
+      "leave_weeks": {
+        "name": "Leave remaining (weeks)"
+      },
+      "next_pay_days": {
+        "name": "Days until payday"
+      },
+      "next_leave_days": {
+        "name": "Days until next leave"
+      },
+      "bevallingsverlof_days": {
+        "name": "Birth leave"
+      }
+    },
+    "binary_sensor": {
+      "maintenance_active": {
+        "name": "Maintenance active"
+      }
+    }
+  }
+}

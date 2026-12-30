@@ -1,14 +1,14 @@
 # P-Direkt integratie (onofficieel)
 
 Een onofficiële Python-client voor de mobiele API van **App-Direkt (P-Direkt)**,
-plus een lokale brug voor **Home Assistant** en een **MCP-server** waarmee je
-AI-assistenten vragen kunt laten beantwoorden over je eigen P-Direkt-gegevens.
-Bijvoorbeeld:
+een **Home Assistant-integratie** (direct via HACS of handmatig), een lokale
+brug voor Home Assistant-YAML en een **MCP-server** waarmee je AI-assistenten
+vragen kunt laten beantwoorden over je eigen P-Direkt-gegevens. Bijvoorbeeld:
 
 - "Hoeveel verlofuren heb ik nog?"
 - " Hoeveel dagen tot mijn volgende salarisbetaling?"
 - "Wanneer heb ik mijn volgende verlof?"
-- Een Home Assistant-sensor voor resterend verlof en dagen tot salaris.
+- Home Assistant-sensoren voor resterend verlof en dagen tot salaris.
 
 Deze repository is bedoeld voor **persoonlijk gebruik met je eigen account en
 eigen apparaat**.
@@ -24,7 +24,7 @@ eigen apparaat**.
 - [Installatie](#installatie)
 - [Eenmalig activeren en inloggen](#eenmalig-activeren-en-inloggen)
 - [Op de commandoregel gebruiken](#op-de-commandoregel-gebruiken)
-- [Home Assistant](#home-assistant)
+- [Home Assistant](#home-assistant) — zie ook de aparte [HACS-handleiding](docs/HOMEASSISTANT.md)
 - [AI-assistent via MCP](#ai-assistent-via-mcp)
 - [Beschikbare gegevens en endpoints](#beschikbare-gegevens-en-endpoints)
 - [Problemen oplossen](#problemen-oplossen)
@@ -39,6 +39,10 @@ eigen apparaat**.
 - **`creds.json` is je sleutel tot je account.** Bewaar hem veilig
   (standaard 0600-rechten), commit hem nooit en plak hem nooit in een issue.
   `.gitignore` sluit `creds*.json` al uit.
+- **Home Assistant-bewaarplaats:** de HACS-integratie bewaart `api_key`,
+  `private_key` en `session` in de Home Assistant-configuratie
+  (`.storage/core.config_entries`), niet je PIN. Bescherm je
+  Home Assistant-back-ups alsof het wachtwoorden zijn.
 - **PIN-blokkade:** probeer niet herhaaldelijk een verkeerde PIN. Dat kan je
   device/account blokkeren. Gebruik je eigen PIN en controleer hem eerst.
 - **Alleen je eigen account.** Gebruik deze code niet voor accounts van
@@ -49,9 +53,9 @@ eigen apparaat**.
   geboortedatum), maar niet alle velden zijn te maskeren. Gebruik
   `include_sensitive=false` (de standaard) en deel alleen wat nodig is. Wil je
   niets naar de cloud sturen, gebruik dan een lokaal AI-model of de CLI.
-- **Alleen lezen:** de MCP-server en Home Assistant-brug bieden uitsluitend
-  read-only endpoints aan. De CLI kan technisch meer, maar wijzigingen zijn
-  voor eigen risico.
+- **Alleen lezen:** de MCP-server, Home Assistant-integratie en Home
+  Assistant-brug bieden uitsluitend read-only endpoints aan. De CLI kan
+  technisch meer, maar wijzigingen zijn voor eigen risico.
 - **Geen internetblootstelling:** zet `ha_bridge.py` nooit rechtstreeks op
   internet. Standaard luistert hij alleen op `127.0.0.1`.
 
@@ -63,11 +67,17 @@ eigen apparaat**.
 - Optioneel: `cryptography` en `requests` (aanbevolen, zie
   `requirements.txt`). Zonder `cryptography` gebruikt de client de
   `openssl`-commandoregel; zonder `requests` de Python-standaardbibliotheek.
-- Voor Home Assistant: een draaiende Home Assistant-installatie.
+- Voor Home Assistant: een draaiende Home Assistant-installatie (2024.1 of
+  nieuwer). Voor de directe integratie heb je HACS nodig of kopieer je
+  `custom_components/pdirekt` handmatig.
 - Voor AI: een MCP-client zoals Claude Desktop, Claude Code of een andere
   MCP-compatibele applicatie.
 
 ## Installatie
+
+> Gebruik je alleen de **Home Assistant-integratie via HACS**? Dan hoef je
+> lokaal niets te installeren. Ga direct naar
+> [`docs/HOMEASSISTANT.md`](docs/HOMEASSISTANT.md).
 
 ```bash
 git clone https://github.com/<jouw-account>/pdirekt-integration.git
@@ -99,11 +109,11 @@ P-Direkt. **Kopieer hem niet naar notities of git.**
 ```bash
 python3 pdirekt_api.py auth \
   --qr 'APIKEY$TMPKEY' \
-  --pin 12345 \
+  --pin '<jouw-pin>' \
   --save creds.json
 ```
 
-Vervang `APIKEY$TMPKEY` door je eigen QR-string en `12345` door je eigen
+Vervang `APIKEY$TMPKEY` door je eigen QR-string en `<jouw-pin>` door je eigen
 5-cijferige PIN. Dit doet achter elkaar:
 
 1. QR-activatie (`POST /api_reg/v1/registration`).
@@ -120,7 +130,7 @@ Je hebt geen nieuwe QR nodig; gebruik de bestaande `creds.json` en je PIN:
 ```bash
 python3 pdirekt_api.py auth \
   --creds creds.json \
-  --pin 12345 \
+  --pin '<jouw-pin>' \
   --save creds.json
 ```
 
@@ -189,11 +199,53 @@ alleen voor lokaal testen; laat TLS-verificatie normaal aan.
 
 ## Home Assistant
 
+Er zijn twee manieren om P-Direkt in Home Assistant te gebruiken.
+
+### Aanbevolen: direct via HACS (geen brug of YAML)
+
+`custom_components/pdirekt` is een echte Home Assistant-integratie die zelf
+met de P-Direkt API praat. Je voegt hem toe via HACS en daarna via
+**Instellingen → Apparaten & diensten → Integratie toevoegen → P-Direkt**.
+
+Korte stappen:
+
+1. Zorg dat deze repository op GitHub staat; HACS haalt de integratie van
+   GitHub. Vervang in `custom_components/pdirekt/manifest.json` eventueel
+   `@jouw-account` en de GitHub-URL's door je eigen account.
+2. Ga in Home Assistant naar **HACS → Integraties → ⋮ → Aangepaste
+   repositories**. Vul de URL van deze repository in, kies categorie
+   **Integratie** en klik op **Toevoegen**.
+3. Zoek in HACS naar **P-Direkt**, klik op **Downloaden** en herstart Home
+   Assistant.
+4. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen** en
+   kies **P-Direkt**.
+5. Kies **Nieuwe QR-activatie**, plak de QR-string (`apiKey$tmpPrivateKey`)
+   en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt niet opgeslagen.
+6. Klaar: je krijgt sensoren voor verlof (uren/weken), dagen tot salaris,
+   dagen tot volgend verlof, bevallingsverlof en een binaire sensor voor
+   onderhoud.
+
+Heb je al eerder geactiveerd en een `creds.json`, kies dan **Bestaande
+creds.json (geavanceerd)** en plak `apiKey`, `privateKey` en optioneel
+`session` en je PIN.
+
+De integratie is **read-only** en vraagt elke 15 minuten alleen de
+lees-endpoints op. Je Home Assistant heeft internettoegang nodig tot
+`api.p-direkt.nl`. De integratie bewaart `api_key`, `private_key` en
+`session` in de Home Assistant-configuratie; bescherm je back-ups.
+
+**Volledige handleiding:** alle stappen, uitleg over opnieuw inloggen bij een
+verlopen sessie, handmatige installatie zonder HACS en probleemoplossing staan
+in [`docs/HOMEASSISTANT.md`](docs/HOMEASSISTANT.md).
+
+### Alternatief: lokale brug + YAML-sensoren
+
 Home Assistant kan zelf geen AES-token en versleutelde requestbody's maken.
 Daarom draait er een kleine lokale Python-brug die de credentials beheert en
-simpele JSON-endpoints aanbiedt.
+simpele JSON-endpoints aanbiedt. Dit is alleen nodig als je het
+HACS-alternatief hierboven niet gebruikt.
 
-### 1. Start de brug
+#### 1. Start de brug
 
 ```bash
 python3 ha_bridge.py --creds creds.json --host 127.0.0.1 --port 8765
@@ -209,7 +261,7 @@ curl http://127.0.0.1:8765/pdirekt/leave_balance_total
 De brug cachet antwoorden standaard 60 seconden (`--cache-ttl`). Handig als
 Home Assistant meerdere sensoren uit dezelfde resource leest.
 
-#### Als achtergronddienst (systemd, Linux)
+##### Als achtergronddienst (systemd, Linux)
 
 Er staat een voorbeeld in
 [`examples/systemd/pdirekt-bridge.service`](examples/systemd/pdirekt-bridge.service).
@@ -221,7 +273,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now pdirekt-bridge
 ```
 
-### 2. Voeg sensoren toe aan Home Assistant
+#### 2. Voeg sensoren toe aan Home Assistant
 
 Neem de inhoud van
 [`examples/homeassistant/configuration.yaml`](examples/homeassistant/configuration.yaml)
@@ -237,7 +289,7 @@ Herstart Home Assistant of herlaad de YAML-configuratie. Je krijgt onder meer:
 - `sensor.p_direkt_bevallingsverlof`
 - `binary_sensor.p_direkt_onderhoud_actief`
 
-### Als Home Assistant in Docker draait
+#### Als Home Assistant in Docker draait
 
 `127.0.0.1` binnen een Docker-container is niet je host. Kies één van:
 
@@ -259,7 +311,7 @@ Zet het token in Home Assistant onder `secrets.yaml` als
       X-Auth-Token: !secret pdirekt_bridge_token
 ```
 
-### Beschikbare bridge-endpoints
+#### Beschikbare bridge-endpoints
 
 | Endpoint | Wat het teruggeeft |
 |---|---|
@@ -394,7 +446,7 @@ Zorg dat `creds.json` bestaat en dat `PDIREKT_CREDS` (voor MCP) of `--creds`
 Log opnieuw in met je PIN:
 
 ```bash
-python3 pdirekt_api.py auth --creds creds.json --pin 12345 --save creds.json
+python3 pdirekt_api.py auth --creds creds.json --pin '<jouw-pin>' --save creds.json
 ```
 
 Herstart daarna `ha_bridge.py` of je MCP-client zodat de nieuwe sessie geladen
@@ -405,10 +457,23 @@ De QR is eenmalig en tijdgebonden. Vraag een nieuwe QR aan via het officiële
 P-Direkt-proces. Was het device al geactiveerd en heb je `creds.json`, gebruik
 dan alleen de inlog-opdracht zonder `--qr`.
 
+**HACS vindt de P-Direkt-integratie niet**
+Staat de repository openbaar op GitHub, op de branch `main`, met `hacs.json`
+en `custom_components/pdirekt/manifest.json`? Heb je bij **Aangepaste
+repositories** de categorie **Integratie** gekozen? Zie
+[`docs/HOMEASSISTANT.md`](docs/HOMEASSISTANT.md) voor de volledige stappen en
+probleemoplossing.
+
+**Home Assistant-integratie: sessie verlopen of opnieuw inloggen**
+Klik in Home Assistant op de melding om opnieuw te authenticeren en vul je
+5-cijferige PIN in. De PIN wordt niet opgeslagen. Herhaald fout proberen kan
+blokkeren.
+
 **Home Assistant kan de bridge niet bereiken**
 Draait Home Assistant in Docker of op een andere machine? Zie de Docker-sectie
 hierboven. Controleer ook of de bridge draait en of poort 8765 niet door een
-firewall wordt geblokkeerd.
+firewall wordt geblokkeerd. Gebruik je de HACS-integratie, dan is de bridge
+niet nodig.
 
 **Home Assistant toont `unknown`**
 Controleer handmatig met `curl http://127.0.0.1:8765/pdirekt/...`. Krijg je
@@ -430,11 +495,26 @@ pdirekt-integration/
 ├── pdirekt_api.py                 # client + CLI (auth, set-pin, login, call)
 ├── ha_bridge.py                   # lokale read-only HTTP-brug voor Home Assistant
 ├── mcp_server.py                  # MCP-server (stdio) voor AI-clients
+├── hacs.json                      # HACS-metadata
+├── custom_components/
+│   └── pdirekt/                   # Home Assistant-integratie (direct via HACS)
+│       ├── manifest.json
+│       ├── __init__.py
+│       ├── config_flow.py
+│       ├── coordinator.py
+│       ├── sensor.py
+│       ├── binary_sensor.py
+│       ├── const.py
+│       ├── pdirekt_api.py         # ingebedde kopie van de client
+│       └── translations/
+│           ├── nl.json
+│           └── en.json
 ├── requirements.txt
 ├── README.md
 ├── SECURITY.md
 ├── LICENSE
 ├── docs/
+│   ├── HOMEASSISTANT.md           # stap-voor-stap HACS/HA-instructies
 │   └── PROTOCOL.md                # technische protocolbeschrijving
 └── examples/
     ├── claude_desktop_config.json # voorbeeld MCP-configuratie

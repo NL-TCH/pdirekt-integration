@@ -48,7 +48,7 @@ def get_client():
     if not os.path.exists(path):
         raise RuntimeError(
             f"Credentials niet gevonden: {path}. "
-            "Maak eerst creds.json met: python3 pdirekt_api.py auth --qr '...' --pin 12345 --save creds.json"
+            "Maak eerst creds.json met: python3 pdirekt_api.py auth --qr '...' --pin '<jouw-pin>' --save creds.json"
         )
     c = p.load_creds(path)
     _client = p.PDirectAPI(

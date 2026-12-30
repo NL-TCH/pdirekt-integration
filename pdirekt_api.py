@@ -71,6 +71,14 @@ BASE_URL = "https://api.p-direkt.nl:443"
 HEX_RE = re.compile(r"^[0-9A-Fa-f]+$")
 
 
+class PDirectApiError(RuntimeError):
+    """Fout van de P-Direkt API, met optionele HTTP-statuscode."""
+
+    def __init__(self, message: str, status_code: int = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 # --------------------------------------------------------------------------
 # AES-CBC-PKCS7 (compatibel met crypto-js zoals gebruikt door de app)
 # --------------------------------------------------------------------------
@@ -334,7 +342,8 @@ class PDirectAPI:
                           raw_body=body_hex)
         if resp.status_code >= 400:
             print("FOUT-respons activatie:", redact_safe(resp.text[:300]), file=sys.stderr)
-            raise RuntimeError(f"Activatie mislukt (HTTP {resp.status_code})")
+            raise PDirectApiError(f"Activatie mislukt (HTTP {resp.status_code})",
+                                  status_code=resp.status_code)
         text = (resp.text or "").strip()
         if looks_like_json(text):
             data = json.loads(text)
@@ -385,7 +394,8 @@ class PDirectAPI:
         data = parse_response(resp.text, self.private_key, "set-pin-response")
         if resp.status_code >= 400:
             data = decrypt_api_error(data, self.private_key)
-            raise RuntimeError(f"Pincode zetten mislukt (HTTP {resp.status_code}): {data}")
+            raise PDirectApiError(f"Pincode zetten mislukt (HTTP {resp.status_code}): {data}",
+                                  status_code=resp.status_code)
         return data
 
     # ---- 2b. PIN-login ----
@@ -400,7 +410,8 @@ class PDirectAPI:
         data = parse_response(resp.text, self.private_key, "login-response")
         if resp.status_code >= 400:
             data = decrypt_api_error(data, self.private_key)
-            raise RuntimeError(f"Login mislukt (HTTP {resp.status_code}): {data}")
+            raise PDirectApiError(f"Login mislukt (HTTP {resp.status_code}): {data}",
+                                  status_code=resp.status_code)
         if isinstance(data, dict):
             sess = data.get("session") or data.get("SESSION")
             if sess:
@@ -434,7 +445,8 @@ class PDirectAPI:
             result = parse_response(resp.text, self.private_key, "api-response")
         if resp.status_code >= 400:
             result = decrypt_api_error(result, self.private_key)
-            raise RuntimeError(f"API-fout HTTP {resp.status_code}: {result}")
+            raise PDirectApiError(f"API-fout HTTP {resp.status_code}: {result}",
+                                  status_code=resp.status_code)
         return result
 
     def get(self, path, base="/api/v1", **kw):
