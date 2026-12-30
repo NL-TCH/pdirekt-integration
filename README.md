@@ -53,9 +53,12 @@ eigen apparaat**.
   geboortedatum), maar niet alle velden zijn te maskeren. Gebruik
   `include_sensitive=false` (de standaard) en deel alleen wat nodig is. Wil je
   niets naar de cloud sturen, gebruik dan een lokaal AI-model of de CLI.
-- **Alleen lezen:** de MCP-server, Home Assistant-integratie en Home
-  Assistant-brug bieden uitsluitend read-only endpoints aan. De CLI kan
-  technisch meer, maar wijzigingen zijn voor eigen risico.
+- **Schrijfacties:** de sensoren en standaard AI-tools zijn read-only, maar de
+  CLI (`form` en `call --method POST/PUT/PATCH/DELETE`), de Home
+  Assistant-services (`pdirekt.call_api`, `pdirekt.submit_form`), de
+  MCP-server met `PDIREKT_ALLOW_WRITE=1` en de bridge met
+  `--allow-write --token` kunnen echte P-Direkt-gegevens wijzigen. Doe dat
+  alleen bewust, met je eigen account en na het controleren van de gegevens.
 - **Geen internetblootstelling:** zet `ha_bridge.py` nooit rechtstreeks op
   internet. Standaard luistert hij alleen op `127.0.0.1`.
 
@@ -80,7 +83,7 @@ eigen apparaat**.
 > [`docs/HOMEASSISTANT.md`](docs/HOMEASSISTANT.md).
 
 ```bash
-git clone https://github.com/<jouw-account>/pdirekt-integration.git
+git clone https://github.com/NL-TCH/pdirekt-integration.git
 cd pdirekt-integration
 
 python3 -m venv .venv
@@ -188,6 +191,36 @@ python3 pdirekt_api.py call --creds creds.json --api-base /salary/v1 --path /ove
 python3 pdirekt_api.py call --creds creds.json --api-base /api_maint/v1 --path /status/status
 ```
 
+### Schrijfacties (POST/PUT/PATCH/DELETE)
+
+De generieke `call`-opdracht ondersteunt alle HTTP-methoden. De requestbody
+wordt versleuteld met je `PRIVATE_KEY`; de response wordt ontsleuteld en
+getoond. **Dit wijzigt echte gegevens.**
+
+```bash
+# Formulieractie (bijv. CHECK/SAVE/SEND) met optionele specialData
+python3 pdirekt_api.py form --creds creds.json \
+  --scenario TRAJECT --event CHECK \
+  --special-data '{"postcode":"1234AB"}'
+
+# Willekeurige POST/PUT/PATCH/DELETE
+python3 pdirekt_api.py call --creds creds.json \
+  --method POST --path /form \
+  --data '{"scenario":"IKB","event":"INIT"}'
+
+python3 pdirekt_api.py call --creds creds.json \
+  --method PUT --path /employeeNameSubmit \
+  --data '{"...":"..."}'
+
+python3 pdirekt_api.py call --creds creds.json \
+  --method DELETE --path '/postadres/123'
+```
+
+> Let op: welke events en velden precies mogen, bepaalt de P-Direkt-server en
+> je autorisatie. Test eerst read-only (`INIT`, `CHECK`) en controleer het
+> resultaat in de officiële app/portal. De voorbeelden hierboven zijn
+> technische voorbeelden, geen garantie dat een wijziging wordt geaccepteerd.
+
 Algemene opties (vóór het subcommando):
 
 ```bash
@@ -209,9 +242,10 @@ met de P-Direkt API praat. Je voegt hem toe via HACS en daarna via
 
 Korte stappen:
 
-1. Zorg dat deze repository op GitHub staat; HACS haalt de integratie van
-   GitHub. Vervang in `custom_components/pdirekt/manifest.json` eventueel
-   `@jouw-account` en de GitHub-URL's door je eigen account.
+1. De repository staat op GitHub:
+   <https://github.com/NL-TCH/pdirekt-integration>; HACS haalt de integratie
+   daar vandaan. Gebruik je een eigen fork, pas dan de repository-URL en
+   `custom_components/pdirekt/manifest.json` aan.
 2. Ga in Home Assistant naar **HACS → Integraties → ⋮ → Aangepaste
    repositories**. Vul de URL van deze repository in, kies categorie
    **Integratie** en klik op **Toevoegen**.
@@ -229,10 +263,32 @@ Heb je al eerder geactiveerd en een `creds.json`, kies dan **Bestaande
 creds.json (geavanceerd)** en plak `apiKey`, `privateKey` en optioneel
 `session` en je PIN.
 
-De integratie is **read-only** en vraagt elke 15 minuten alleen de
-lees-endpoints op. Je Home Assistant heeft internettoegang nodig tot
+De sensoren zijn **read-only** en de integratie vraagt elke 15 minuten alleen
+de lees-endpoints op. Je Home Assistant heeft internettoegang nodig tot
 `api.p-direkt.nl`. De integratie bewaart `api_key`, `private_key` en
 `session` in de Home Assistant-configuratie; bescherm je back-ups.
+
+Voor schrijfacties heeft de integratie twee expliciete services (alleen
+aanroepen als je weet wat je doet):
+
+- `pdirekt.call_api` — willekeurige `GET`/`POST`/`PUT`/`PATCH`/`DELETE` op de
+  P-Direkt API.
+- `pdirekt.submit_form` — `POST /api/v1/form` met `scenario`, `event` en
+  optionele `special_data`.
+
+Voorbeeld in een script of automatisering (Developer tools → Acties):
+
+```yaml
+action: pdirekt.submit_form
+data:
+  scenario: TRAJECT
+  event: SEND
+  special_data:
+    postcode: "1234AB"
+```
+
+Zie [Schrijfacties in Home Assistant](docs/HOMEASSISTANT.md#schrijfacties-postputpatchdelete)
+voor uitleg en voorbeelden.
 
 **Volledige handleiding:** alle stappen, uitleg over opnieuw inloggen bij een
 verlopen sessie, handmatige installatie zonder HACS en probleemoplossing staan
@@ -332,11 +388,40 @@ Zet het token in Home Assistant onder `secrets.yaml` als
 Standaard maskeert de brug gevoelige velden in `/pdirekt/employee` en
 `/pdirekt/employee_job`. Met `?sensitive=1` krijg je de ruwe waarden.
 
+#### Schrijfacties via de bridge (opt-in)
+
+De bridge weigert schrijfacties tenzij je hem start met `--allow-write` én
+een `--token` (of `PDIREKT_BRIDGE_TOKEN`). Gebruik altijd HTTPS of een
+vertrouwd lokaal netwerk en zet hem nooit op internet.
+
+```bash
+python3 ha_bridge.py --creds creds.json --host 127.0.0.1 --port 8765 \
+  --allow-write --token 'kies-een-lang-geheim'
+
+# Formulieractie via POST
+curl -s -X POST http://127.0.0.1:8765/pdirekt/form \
+  -H 'X-Auth-Token: kies-een-lang-geheim' \
+  -H 'Content-Type: application/json' \
+  -d '{"scenario":"TRAJECT","event":"SEND","specialData":{"postcode":"1234AB"}}'
+
+# Overige methode via /pdirekt/api?base=...&path=...
+curl -s -X PUT 'http://127.0.0.1:8765/pdirekt/api?base=/api/v1&path=/employeeNameSubmit' \
+  -H 'X-Auth-Token: kies-een-lang-geheim' \
+  -H 'Content-Type: application/json' \
+  -d '{"...":"..."}'
+```
+
 ## AI-assistent via MCP
 
-`mcp_server.py` is een MCP-server (stdio) met read-only tools. Een
+`mcp_server.py` is een MCP-server (stdio) met standaard read-only tools. Een
 MCP-client kan daarmee bijvoorbeeld vragen beantwoorden als "Hoeveel verlof
 heb ik nog?" of "Wanneer krijg ik salaris?".
+
+Wil je dat de AI ook schrijfacties (POST/PUT/PATCH/DELETE of formulieren
+versturen) mag doen, start de server dan met `PDIREKT_ALLOW_WRITE=1`. Dan
+verschijnen extra tools `api_write` en `submit_form`. **Let op:** die kunnen
+echte P-Direkt-gegevens wijzigen; gebruik dit alleen bewust en met een eigen
+account. Zonder deze variabele zijn schrijfacties volledig uitgeschakeld.
 
 ### Claude Desktop
 
@@ -384,6 +469,8 @@ Of gebruik een MCP-configuratiebestand van je client met dezelfde `command`,
 | `get_registration_status` | Registratiestatus |
 | `form_readonly` | Read-only formulieractie (bijv. `IKB`/`INIT`) |
 | `api_get` | Overige read-only GET op de API |
+| `api_write` | Alleen met `PDIREKT_ALLOW_WRITE=1`: POST/PUT/PATCH/DELETE op de API |
+| `submit_form` | Alleen met `PDIREKT_ALLOW_WRITE=1`: formulier versturen (`SEND`/`SAVE` e.d.) |
 
 Standaard worden gevoelige persoonsgegevens in alle tool-resultaten gemaskeerd
 met `"[verborgen]"`. Wil je dat een AI wél echte persoonsgegevens ziet, geef
@@ -428,7 +515,9 @@ onder voorbehoud; P-Direkt kan ze wijzigen.
 Voor `/api/v1/form` zijn onder meer deze read-only scenario's gecontroleerd:
 `IKB`, `YWGV`, `YOV4`, `YZVF`, `YHYB`, `TRAJECT`. Ondersteunde read-only
 events zijn `INIT`, `RUNNING`, `GET_PREFIXES`, `GET_PATTERN`, `CALCULATE`,
-`CALCULATE_DISTANCE`, `CHECK_POSTCODE`, `CHECK_OSV_WWV` en `CHECK`.
+`CALCULATE_DISTANCE`, `CHECK_POSTCODE`, `CHECK_OSV_WWV` en `CHECK`. Events
+zoals `SAVE` en `SEND` kunnen wijzigingen doorvoeren; gebruik ze via de
+schrijf-opties hierboven.
 Scenario's zoals `YZSV` en `YGUK` geven op dit account een
 autorisatiefout; dat is server-side zo ingesteld.
 
@@ -493,7 +582,7 @@ Herstart Claude Desktop na wijzigingen.
 ```text
 pdirekt-integration/
 ├── pdirekt_api.py                 # client + CLI (auth, set-pin, login, call)
-├── ha_bridge.py                   # lokale read-only HTTP-brug voor Home Assistant
+├── ha_bridge.py                   # lokale HTTP-brug (standaard read-only)
 ├── mcp_server.py                  # MCP-server (stdio) voor AI-clients
 ├── hacs.json                      # HACS-metadata
 ├── custom_components/
@@ -504,6 +593,8 @@ pdirekt-integration/
 │       ├── coordinator.py
 │       ├── sensor.py
 │       ├── binary_sensor.py
+│       ├── services.py           # call_api / submit_form (schrijfacties)
+│       ├── services.yaml
 │       ├── const.py
 │       ├── pdirekt_api.py         # ingebedde kopie van de client
 │       └── translations/

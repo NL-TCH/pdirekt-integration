@@ -11,22 +11,17 @@ Er zijn twee manieren:
    [Alternatief: brug + YAML](#alternatief-brug--yaml) onderaan.
 
 > Deze integratie is onofficieel en niet gelieerd aan P-Direkt of het
-> ministerie van BZK. De integratie is **alleen-lezen** en gebruikt je eigen
+> ministerie van BZK. De sensoren zijn **alleen-lezen**; schrijfacties kunnen
+> alleen via expliciete services (zie
+> [Schrijfacties](#schrijfacties-postputpatchdelete)) en gebruiken je eigen
 > account.
 
 ## Belangrijk voordat je begint
 
-- De repository moet op GitHub staan (HACS haalt de integratie van GitHub).
-  De eigenaar van de repo moet eenmalig publiceren:
-
-  ```bash
-  git remote add origin https://github.com/<jouw-account>/pdirekt-integration.git
-  git push -u origin main
-  ```
-
-- Vervang vóór het publiceren in
-  `custom_components/pdirekt/manifest.json` de placeholders `@jouw-account`
-  en de GitHub-URL's door je eigen account.
+- De repository staat op GitHub:
+  <https://github.com/NL-TCH/pdirekt-integration>. HACS haalt de integratie
+  daar vandaan. Gebruik je een eigen fork, vervang dan de URL hieronder en pas
+  `codeowners`/URL's in `custom_components/pdirekt/manifest.json` aan.
 - Home Assistant 2024.1 of nieuwer.
 - HACS geïnstalleerd (zie [hacs.xyz](https://hacs.xyz)).
   Geen HACS? Gebruik dan de handmatige installatie hieronder.
@@ -44,7 +39,7 @@ Er zijn twee manieren:
 4. Vul bij **Repository** in:
 
    ```text
-   https://github.com/<jouw-account>/pdirekt-integration
+   https://github.com/NL-TCH/pdirekt-integration
    ```
 
    Kies bij **Categorie** de optie **Integratie** (Integration) en klik op
@@ -151,6 +146,8 @@ zichzelf. De PIN wordt niet opgeslagen.
    /config/custom_components/pdirekt/coordinator.py
    /config/custom_components/pdirekt/sensor.py
    /config/custom_components/pdirekt/binary_sensor.py
+   /config/custom_components/pdirekt/services.py
+   /config/custom_components/pdirekt/services.yaml
    /config/custom_components/pdirekt/const.py
    /config/custom_components/pdirekt/pdirekt_api.py
    /config/custom_components/pdirekt/translations/nl.json
@@ -169,18 +166,92 @@ zichzelf. De PIN wordt niet opgeslagen.
 - Bij instellen via QR: `POST /api_reg/v1/registration` (QR-activatie),
   `POST /api_reg/v1/status` (PIN zetten) en `POST /api_reg/v1/session`
   (inloggen). Daarna worden alleen de sessiesleutels bewaard.
-- Periodiek (elke 15 minuten) worden alleen deze read-only endpoints
-  opgevraagd:
+- Periodiek (elke 15 minuten) worden voor de sensoren alleen deze read-only
+  endpoints opgevraagd:
   - `/api/v1/leaveBalanceTotal`
   - `/api/v1/nextPay`
   - `/api/v1/nextLeave`
   - `/api/v1/bevallingsverlof`
   - `/api_maint/v1/status/status`
-- De integratie kan **geen** wijzigingen in P-Direkt doorvoeren (geen verlof
-  aanvragen, geen gegevens wijzigen).
+- Schrijfacties gebeuren **alleen** wanneer jij of een automatisering
+  expliciet een van de services hieronder aanroept. De integratie doet zelf
+  geen wijzigingen.
 - Alle verzoeken lopen rechtstreeks van Home Assistant naar
   `api.p-direkt.nl` met TLS-verificatie. Er is geen tussenliggende brug of
   externe server nodig.
+
+## Schrijfacties (POST/PUT/PATCH/DELETE)
+
+De integratie heeft twee services. Je vindt ze in Home Assistant onder
+**Ontwikkelaarshulpmiddelen → Acties** (Developer tools → Actions) en je kunt
+ze gebruiken in scripts en automatiseringen.
+
+> **Let op:** deze services wijzigen echte P-Direkt-gegevens. Test eerst met
+> read-only events (`INIT`, `CHECK`) en controleer het resultaat in de
+> officiële P-Direkt-app of het portal. Gebruik alleen je eigen account.
+
+### `pdirekt.call_api`
+
+Willekeurige geauthenticeerde API-call. Velden:
+
+- `method` (verplicht): `GET`, `POST`, `PUT`, `PATCH` of `DELETE`
+- `base` (optioneel, standaard `/api/v1`): `/api/v1`, `/salary/v1`,
+  `/api_maint/v1`, `/api_reg/v1` of `/upload/v1`
+- `path` (verplicht): pad beginnend met `/`, bijvoorbeeld `/form`
+- `data` (optioneel): JSON-object voor de requestbody; wordt met je sleutel
+  versleuteld
+- `entry_id` (optioneel): alleen nodig als je meerdere P-Direkt-configuraties
+  hebt
+
+Voorbeeld als YAML-actie:
+
+```yaml
+action: pdirekt.call_api
+data:
+  method: PUT
+  base: /api/v1
+  path: /employeeNameSubmit
+  data:
+    voornaam: "..."
+```
+
+### `pdirekt.submit_form`
+
+Verstuurt `POST /api/v1/form` met een scenario en event. Velden:
+
+- `scenario` (verplicht): bijvoorbeeld `IKB`, `YWGV`, `TRAJECT`, `YOV4`,
+  `YZVF`, `YHYB`, `YRBV`, `YZSV`, `YAGV` of `YGUK`
+- `event` (verplicht): bijvoorbeeld `CHECK`, `SAVE` of `SEND`
+- `special_data` (optioneel): JSON-object met formuliervelden (`specialData`)
+- `entry_id` (optioneel): alleen nodig bij meerdere configuraties
+
+Voorbeeld:
+
+```yaml
+action: pdirekt.submit_form
+data:
+  scenario: TRAJECT
+  event: SEND
+  special_data:
+    postcode: "1234AB"
+```
+
+### Antwoord van een service
+
+Beide services hebben `supports_response` aan staan. In een script kunt je het
+antwoord opvragen met `response_variable`:
+
+```yaml
+- action: pdirekt.submit_form
+  data:
+    scenario: YWGV
+    event: SAVE
+    special_data:
+      "...": "..."
+  response_variable: pdirekt_antwoord
+```
+
+Na een schrijfactie ververst de integratie automatisch de sensoren.
 
 ## Problemen oplossen
 
@@ -237,5 +308,6 @@ en de bestanden:
 - [`examples/homeassistant/configuration.yaml`](../examples/homeassistant/configuration.yaml)
 - [`examples/systemd/pdirekt-bridge.service`](../examples/systemd/pdirekt-bridge.service)
 
-De brug is ook alleen-lezen en luistert standaard alleen op `127.0.0.1`.
-Zet hem nooit rechtstreeks op internet.
+De brug is standaard alleen-lezen en luistert alleen op `127.0.0.1`. Met
+`--allow-write --token '...'` kun je ook schrijfacties via de brug doen; zie de
+hoofd-README. Zet de brug nooit rechtstreeks op internet.

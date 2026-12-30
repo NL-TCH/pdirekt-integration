@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_API_KEY, CONF_PRIVATE_KEY, CONF_SESSION, DOMAIN
 from .coordinator import PDirectCoordinator
 from .pdirekt_api import PDirectAPI
+from .services import async_register_services
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
@@ -25,6 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_register_services(hass)
     return True
 
 

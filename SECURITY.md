@@ -14,8 +14,14 @@
 - Te vaak een verkeerde PIN proberen kan je device/account blokkeren.
 - Zet `ha_bridge.py` nooit direct op internet. Bind standaard op
   `127.0.0.1`; gebruik `--token` als je hem op je LAN aanbiedt.
-- De MCP-server, Home Assistant-integratie en bridge zijn read-only. Ze kunnen
-  geen wijzigingen in P-Direkt doorvoeren.
+- Sensoren en standaard tools zijn read-only, maar schrijfacties zijn bewust
+  mogelijk via expliciete opt-ins: `pdirekt_api.py form`/`call` (CLI), de
+  Home Assistant-services `pdirekt.call_api` en `pdirekt.submit_form`, de
+  MCP-server met `PDIREKT_ALLOW_WRITE=1`, en de bridge met
+  `--allow-write` plus verplicht `--token`. Deze kunnen echte P-Direkt-gegevens
+  wijzigen; gebruik ze alleen bewust en met je eigen account.
+- De bridge met `--allow-write` weigert te starten zonder token. Zet hem nooit
+  direct op internet.
 
 ## Een probleem melden
 

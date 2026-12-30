@@ -582,6 +582,22 @@ def cmd_call(args):
         print(result)
 
 
+def cmd_form(args):
+    """POST /api/v1/form met scenario/event/specialData (o.a. SEND/SAVE)."""
+    cli = client_from_args(args)
+    body = {"scenario": str(args.scenario).upper(), "event": str(args.event).upper()}
+    if args.special_data:
+        special = json.loads(args.special_data)
+        if not isinstance(special, dict):
+            raise ValueError("--special-data moet een JSON-object zijn")
+        body["specialData"] = special
+    result = cli.call("POST", "/form", base="/api/v1", data=body)
+    if isinstance(result, (dict, list)):
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(result)
+
+
 def cmd_auth(args):
     """Alles-in-één: (optioneel) QR-activatie + PIN-login + creds opslaan."""
     cli = client_from_args(args)
@@ -669,6 +685,18 @@ def build_parser():
     sp.add_argument("--plain-response", action="store_true",
                     help="response niet ontsleutelen/parsen, print ruwe tekst")
     sp.set_defaults(func=cmd_call)
+
+    sp = sub.add_parser("form", help="POST /api/v1/form (scenario/event/specialData)")
+    sp.add_argument("--creds", default="creds.json")
+    sp.add_argument("--api-key")
+    sp.add_argument("--private-key")
+    sp.add_argument("--session")
+    sp.add_argument("--scenario", required=True,
+                    help="bijv. IKB, YWGV, YOV4, YZVF, YHYB, TRAJECT, YRBV, YZSV, YAGV, YGUK")
+    sp.add_argument("--event", required=True,
+                    help="bijv. INIT, RUNNING, CHECK, SAVE, SEND")
+    sp.add_argument("--special-data", help="JSON-object met formuliervelden")
+    sp.set_defaults(func=cmd_form)
     return p
 
 

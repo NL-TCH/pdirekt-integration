@@ -1,0 +1,75 @@
+call_api:
+  name: P-Direkt API-call
+  description: >-
+    Voer een geauthenticeerde API-call uit (GET, POST, PUT, PATCH of DELETE).
+    Let op: schrijfacties wijzigen je echte P-Direkt-gegevens.
+  fields:
+    method:
+      name: HTTP-methode
+      description: GET, POST, PUT, PATCH of DELETE
+      required: true
+      selector:
+        select:
+          options:
+            - GET
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+    base:
+      name: API-basis
+      description: Clientbasis (standaard /api/v1)
+      default: /api/v1
+      selector:
+        select:
+          options:
+            - /api/v1
+            - /salary/v1
+            - /api_maint/v1
+            - /api_reg/v1
+            - /upload/v1
+    path:
+      name: Pad
+      description: Pad beginnend met /, bijvoorbeeld /form
+      required: true
+      selector:
+        text:
+    data:
+      name: Data
+      description: JSON-object voor de requestbody (wordt versleuteld)
+      selector:
+        object:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere P-Direkt-configuraties
+      selector:
+        text:
+
+submit_form:
+  name: P-Direkt formulier versturen
+  description: >-
+    Verstuur POST /api/v1/form met een scenario en event (bijv. INIT, CHECK,
+    SAVE of SEND) en optionele specialData. Wijzigt echte P-Direkt-gegevens.
+  fields:
+    scenario:
+      name: Scenario
+      description: Bijv. IKB, YWGV, TRAJECT, YOV4, YZVF, YHYB, YRBV, YZSV, YAGV of YGUK
+      required: true
+      selector:
+        text:
+    event:
+      name: Event
+      description: Bijv. SEND, SAVE of CHECK
+      required: true
+      selector:
+        text:
+    special_data:
+      name: specialData
+      description: Optioneel JSON-object met formuliervelden
+      selector:
+        object:
+    entry_id:
+      name: Config entry ID
+      description: Alleen nodig bij meerdere P-Direkt-configuraties
+      selector:
+        text:

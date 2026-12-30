@@ -13,7 +13,7 @@ dit document.
   - `/salary/v1` — salaris (SalaryClient)
   - `/api_maint/v1` — onderhoud (MaintenanceClient)
   - `/api_reg/v1` — registratie/authenticatie
-  - `/upload/v1` — uploads (niet gebruikt in deze read-only integratie)
+  - `/upload/v1` — uploads (niet gebruikt in de standaard read-only integratie)
 - Transport: HTTPS. De app gebruikt geen certificate pinning; de Python-client
   gebruikt gewone TLS-verificatie.
 
@@ -133,8 +133,10 @@ scenario's: `IKB`, `YWGV`, `YOV4`, `YZVF`, `YHYB`, `TRAJECT`, `YAGV`, `YRBV`,
 
 Read-only events die in de praktijk werken: `INIT`, `RUNNING`,
 `GET_PREFIXES`, `GET_PATTERN`, `CALCULATE`, `CALCULATE_DISTANCE`,
-`CHECK_POSTCODE`, `CHECK_OSV_WWV`, `CHECK`. Schrijvende events (zoals
-indienen of verwijderen) zijn bewust niet in de MCP-server en bridge opgenomen.
+`CHECK_POSTCODE`, `CHECK_OSV_WWV`, `CHECK`. Schrijvende events zoals `SAVE`
+en `SEND` kunnen wijzigingen doorvoeren en zijn alleen beschikbaar via de
+expliciete schrijf-opties (CLI `form`, HA-services, MCP met
+`PDIREKT_ALLOW_WRITE=1`, of bridge met `--allow-write --token`).
 
 Server-side autorisatie kan per scenario verschillen. Zo gaven `YZSV` en
 `YGUK` op het geteste account een autorisatiefout, terwijl `IKB`, `YWGV`,
@@ -159,5 +161,7 @@ Server-side autorisatie kan per scenario verschillen. Zo gaven `YZSV` en
   willekeurige IV via `os.urandom`/`secrets`.
 - Bewaar `PRIVATE_KEY`, `API_KEY`, `SESSION` en je PIN nooit in git, logs of
   screenshots.
-- Deze repository voegt geen schrijvende endpoints toe aan de AI- en
-  Home Assistant-integraties.
+- Schrijvende endpoints/methoden kunnen echte gegevens wijzigen. Gebruik ze
+  alleen bewust; de AI-integratie heeft ze standaard uitgeschakeld
+  (`PDIREKT_ALLOW_WRITE=1` nodig) en de bridge vereist `--allow-write` plus
+  een token.

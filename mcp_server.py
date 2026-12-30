@@ -4,10 +4,12 @@ P-Direkt MCP-server (Model Context Protocol, stdio).
 
 Stelt read-only tools beschikbaar aan AI-clients (Claude Desktop, andere
 MCP-clients) om vragen te beantwoorden over je eigen P-Direkt-gegevens
-(verlof, salarisoverzicht, personeelskaart, status).
+(verlof, salarisoverzicht, personeelskaart, status). Met PDIREKT_ALLOW_WRITE=1
+komen daar optioneel schrijftools bij (api_write, submit_form).
 
 Veiligheid:
-- Alleen read-only endpoints/tools. Schrijfacties zijn bewust niet opgenomen.
+- Standaard alleen read-only. Schrijfacties zijn opt-in via
+  PDIREKT_ALLOW_WRITE=1 en kunnen echte P-Direkt-gegevens wijzigen.
 - Gevoelige persoonsgegevens (RIN, bankrekening, telefoon, e-mail, adres,
   geboortedatum) worden standaard gemaskeerd; per tool kun je
   include_sensitive=true meegeven als je dat expliciet wilt.
@@ -36,8 +38,23 @@ READ_ONLY_FORM_EVENTS = {
     "INIT", "RUNNING", "GET_PREFIXES", "GET_PATTERN", "CALCULATE",
     "CALCULATE_DISTANCE", "CHECK_POSTCODE", "CHECK_OSV_WWV", "CHECK",
 }
+WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+WRITE_BASES = ("/api/v1", "/salary/v1", "/api_maint/v1", "/api_reg/v1", "/upload/v1")
 
 _client = None
+
+
+def write_tools_enabled():
+    return os.environ.get("PDIREKT_ALLOW_WRITE", "").lower() in ("1", "true", "yes")
+
+
+def _validate_base_path(base, path):
+    if base not in WRITE_BASES:
+        raise ValueError(
+            "base moet een van deze zijn: " + ", ".join(WRITE_BASES))
+    if not isinstance(path, str) or not path.startswith("/") or ".." in path:
+        raise ValueError("path moet met '/' beginnen en mag geen '..' bevatten")
+    return base, path
 
 
 def get_client():
@@ -83,7 +100,7 @@ def tool_defs():
         "include_sensitive": {"type": "boolean", "default": False,
                               "description": "Neem echte persoonsgegevens op (standaard gemaskeerd)."}
     }
-    return [
+    tools = [
         {"name": "get_leave_balance_total",
          "description": "Totaal resterend verlof (uren en weken).",
          "inputSchema": {"type": "object", "properties": {}}},
@@ -150,6 +167,44 @@ def tool_defs():
              "required": ["path"],
          }},
     ]
+    if write_tools_enabled():
+        tools.extend([
+            {"name": "api_write",
+             "description": "Schrijfactie (POST/PUT/PATCH/DELETE) op de P-Direkt API. "
+                            "Let op: dit wijzigt echte P-Direkt-gegevens. Alleen actief "
+                            "met PDIREKT_ALLOW_WRITE=1.",
+             "inputSchema": {
+                 "type": "object",
+                 "properties": {
+                     "method": {"type": "string", "enum": list(WRITE_METHODS)},
+                     "base": {"type": "string", "default": "/api/v1",
+                              "description": "/api/v1, /salary/v1, /api_maint/v1, /api_reg/v1 of /upload/v1"},
+                     "path": {"type": "string", "description": "Pad, bijv. /form"},
+                     "data": {"type": "object", "description": "JSON-object voor de requestbody"},
+                     "include_sensitive": {"type": "boolean", "default": False,
+                                           "description": "Neem echte persoonsgegevens in de respons op."},
+                 },
+                 "required": ["method", "path"],
+             }},
+            {"name": "submit_form",
+             "description": "Verstuur POST /api/v1/form met scenario, event (bijv. SEND/SAVE) "
+                            "en optionele specialData. Wijzigt echte gegevens. Alleen actief "
+                            "met PDIREKT_ALLOW_WRITE=1.",
+             "inputSchema": {
+                 "type": "object",
+                 "properties": {
+                     "scenario": {"type": "string",
+                                  "description": "Bijv. IKB, YWGV, TRAJECT, YOV4, YZVF, YHYB, YRBV, YZSV, YAGV, YGUK"},
+                     "event": {"type": "string",
+                               "description": "bijv. SEND, SAVE, CHECK"},
+                     "specialData": {"type": "object"},
+                     "include_sensitive": {"type": "boolean", "default": False,
+                                           "description": "Neem echte persoonsgegevens in de respons op."},
+                 },
+                 "required": ["scenario", "event"],
+             }},
+        ])
+    return tools
 
 
 def call_tool(name, args):
@@ -197,6 +252,29 @@ def call_tool(name, args):
         if not path.startswith("/") or ".." in path:
             raise ValueError("path moet met '/' beginnen en mag geen '..' bevatten")
         return cli.call("GET", path, base=base)
+    if name == "api_write":
+        if not write_tools_enabled():
+            raise ValueError("Schrijfacties staan uit; start de server met PDIREKT_ALLOW_WRITE=1")
+        method = str(args.get("method", "")).upper()
+        if method not in WRITE_METHODS:
+            raise ValueError("method moet POST, PUT, PATCH of DELETE zijn")
+        base, path = _validate_base_path(
+            args.get("base", "/api/v1"), str(args.get("path", "")))
+        data = args.get("data")
+        if data is not None and not isinstance(data, dict):
+            raise ValueError("data moet een JSON-object zijn")
+        return cli.call(method, path, base=base, data=data)
+    if name == "submit_form":
+        if not write_tools_enabled():
+            raise ValueError("Schrijfacties staan uit; start de server met PDIREKT_ALLOW_WRITE=1")
+        scenario = str(args.get("scenario", "")).upper()
+        event = str(args.get("event", "")).upper()
+        if not scenario or not event:
+            raise ValueError("scenario en event zijn verplicht")
+        body = {"scenario": scenario, "event": event}
+        if "specialData" in args:
+            body["specialData"] = args.get("specialData")
+        return cli.call("POST", "/form", base="/api/v1", data=body)
     raise ValueError(f"Onbekende tool: {name}")
 
 

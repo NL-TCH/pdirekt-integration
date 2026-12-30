@@ -1,11 +1,11 @@
 {
   "domain": "pdirekt",
   "name": "P-Direkt",
-  "codeowners": ["@jouw-account"],
+  "codeowners": ["@NL-TCH"],
   "config_flow": true,
-  "documentation": "https://github.com/jouw-account/pdirekt-integration",
-  "issue_tracker": "https://github.com/jouw-account/pdirekt-integration/issues",
+  "documentation": "https://github.com/NL-TCH/pdirekt-integration",
+  "issue_tracker": "https://github.com/NL-TCH/pdirekt-integration/issues",
   "iot_class": "cloud_polling",
   "requirements": ["requests>=2.28.0", "cryptography>=41.0.0"],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
