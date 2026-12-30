@@ -84,6 +84,10 @@ Er zijn twee manieren:
    - **Dagen tot salaris**
    - **Dagen tot volgend verlof**
    - **Bevallingsverlof**
+   - **Vakantie-uren** — code `0110`
+   - **IKB-Gekregen uren** — code `0700`
+   - **IKB-Spaarverlof** — code `0710`
+   - **IKB totaal (uren)** — som van IKB-Gekregen en IKB-Spaarverlof
    - **Verlofsoorten met saldo** — attribuut `soorten` bevat codes, namen en saldi
    - **Verlofbalans (regels)** — attribuut `regels` bevat recht, restant en overdracht
    - **Verlofregistraties** — attribuut `komend` en `registraties` met id, datums, uren en status

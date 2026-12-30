@@ -75,6 +75,18 @@
       "bevallingsverlof_days": {
         "name": "Birth leave"
       },
+      "vacation_hours": {
+        "name": "Vacation hours"
+      },
+      "ikb_received_hours": {
+        "name": "IKB received hours"
+      },
+      "ikb_savings_hours": {
+        "name": "IKB savings leave"
+      },
+      "ikb_total_hours": {
+        "name": "IKB total (hours)"
+      },
       "leave_types_count": {
         "name": "Leave types with balance"
       },

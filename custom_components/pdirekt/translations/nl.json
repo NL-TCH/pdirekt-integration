@@ -75,6 +75,18 @@
       "bevallingsverlof_days": {
         "name": "Bevallingsverlof"
       },
+      "vacation_hours": {
+        "name": "Vakantie-uren"
+      },
+      "ikb_received_hours": {
+        "name": "IKB-Gekregen uren"
+      },
+      "ikb_savings_hours": {
+        "name": "IKB-Spaarverlof"
+      },
+      "ikb_total_hours": {
+        "name": "IKB totaal (uren)"
+      },
       "leave_types_count": {
         "name": "Verlofsoorten met saldo"
       },

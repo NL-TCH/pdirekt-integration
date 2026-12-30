@@ -255,9 +255,10 @@ Korte stappen:
    kies **P-Direkt**.
 5. Kies **Nieuwe QR-activatie**, plak de QR-string (`apiKey$tmpPrivateKey`)
    en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt niet opgeslagen.
-6. Klaar: je krijgt sensoren voor verlof (uren/weken), dagen tot salaris,
-   dagen tot volgend verlof, bevallingsverlof, verlofsoorten met saldo,
-   verlofbalans, verlofregistraties, startdatum volgend verlof,
+6. Klaar: je krijgt sensoren voor verlof (uren/weken), **Vakantie-uren**,
+   **IKB-Gekregen uren**, **IKB-Spaarverlof**, **IKB totaal**, dagen tot
+   salaris, dagen tot volgend verlof, bevallingsverlof, verlofsoorten met
+   saldo, verlofbalans, verlofregistraties, startdatum volgend verlof,
    salarisdocumenten en een binaire sensor voor onderhoud.
 
 Heb je al eerder geactiveerd en een `creds.json`, kies dan **Bestaande

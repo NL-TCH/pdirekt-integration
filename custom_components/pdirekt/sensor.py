@@ -49,6 +49,34 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
         native_unit_of_measurement="dagen",
     ),
     SensorEntityDescription(
+        key="vacation_hours",
+        translation_key="vacation_hours",
+        icon="mdi:beach",
+        native_unit_of_measurement="uur",
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
+        key="ikb_received_hours",
+        translation_key="ikb_received_hours",
+        icon="mdi:gift",
+        native_unit_of_measurement="uur",
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
+        key="ikb_savings_hours",
+        translation_key="ikb_savings_hours",
+        icon="mdi:piggy-bank",
+        native_unit_of_measurement="uur",
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
+        key="ikb_total_hours",
+        translation_key="ikb_total_hours",
+        icon="mdi:wallet",
+        native_unit_of_measurement="uur",
+        suggested_display_precision=2,
+    ),
+    SensorEntityDescription(
         key="leave_types_count",
         translation_key="leave_types_count",
         icon="mdi:format-list-bulleted",
@@ -108,6 +136,19 @@ def _float_or_none(value: Any) -> float | None:
         return None
 
 
+def _leave_type_item(data: Any, code: str) -> dict[str, Any]:
+    for item in _as_list(data, "leave_types"):
+        if isinstance(item, dict) and str(item.get("absenceType")) == code:
+            return item
+    return {}
+
+
+def _leave_type_remaining(data: Any, code: str) -> float | None:
+    item = _leave_type_item(data, code)
+    remaining = _float_or_none(item.get("remaining"))
+    return None if remaining is None else round(remaining, 2)
+
+
 def _future_requests(data: Any) -> list[dict[str, Any]]:
     today = date.today().isoformat()
     items = [
@@ -152,6 +193,21 @@ def _extract(key: str, data: Any) -> Any:
         return _int_or_none(_section(data, "next_leave").get("days"))
     if key == "bevallingsverlof_days":
         return _int_or_none(_section(data, "bevallingsverlof").get("dagen"))
+    if key == "vacation_hours":
+        return _leave_type_remaining(data, "0110")
+    if key == "ikb_received_hours":
+        return _leave_type_remaining(data, "0700")
+    if key == "ikb_savings_hours":
+        return _leave_type_remaining(data, "0710")
+    if key == "ikb_total_hours":
+        if not isinstance(data, dict) or "leave_types" not in data:
+            return None
+        values = [
+            _leave_type_remaining(data, "0700"),
+            _leave_type_remaining(data, "0710"),
+        ]
+        present = [value for value in values if value is not None]
+        return round(sum(present), 2) if present else None
     if key == "leave_types_count":
         if not isinstance(data, dict) or "leave_types" not in data:
             return None
@@ -220,6 +276,30 @@ class PDirectSensor(CoordinatorEntity[PDirectCoordinator], SensorEntity):
                 "future_leave": next_leave.get("futureLeave"),
                 "image": next_leave.get("image"),
             }
+        if key in ("vacation_hours", "ikb_received_hours", "ikb_savings_hours"):
+            code = {
+                "vacation_hours": "0110",
+                "ikb_received_hours": "0700",
+                "ikb_savings_hours": "0710",
+            }[key]
+            item = _leave_type_item(data, code)
+            return {
+                "code": code,
+                "naam": item.get("absenceText"),
+                "bijzonder": item.get("special"),
+                "details": item.get("details"),
+            }
+        if key == "ikb_total_hours":
+            parts = []
+            for code in ("0700", "0710"):
+                item = _leave_type_item(data, code)
+                if item:
+                    parts.append({
+                        "code": code,
+                        "naam": item.get("absenceText"),
+                        "saldo": item.get("remaining"),
+                    })
+            return {"onderdelen": parts}
         if key == "leave_types_count":
             return {
                 "soorten": [
