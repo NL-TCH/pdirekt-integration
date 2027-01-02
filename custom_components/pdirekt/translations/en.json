@@ -17,7 +17,7 @@
       },
       "pin": {
         "title": "P-Direkt: PIN",
-        "description": "Enter your 5-digit PIN twice. It is used to activate the device and log in, and is not stored. Do not repeatedly try a wrong PIN; this can lock the account/device. Keep this window open until setup is complete.",
+        "description": "Enter your 5-digit PIN twice. It is used to activate the device and log in. The PIN is stored in your Home Assistant configuration so the integration can log in again automatically when your session expires. Protect your Home Assistant backups and configuration directory. Do not repeatedly try a wrong PIN; this can lock the account/device. Keep this window open until setup is complete.",
         "data": {
           "pin": "PIN",
           "pin_confirm": "PIN (repeat)"
@@ -25,7 +25,7 @@
       },
       "existing": {
         "title": "P-Direkt: existing creds.json",
-        "description": "Advanced: paste the values from your creds.json (apiKey, privateKey and optionally session). Without a valid session, your PIN is also required to log in.",
+        "description": "Advanced: paste the values from your creds.json (apiKey, privateKey and optionally session). Without a valid session, your PIN is also required to log in. If you enter your PIN, it is stored in your Home Assistant configuration for automatic re-login.",
         "data": {
           "api_key": "API_KEY (apiKey)",
           "private_key": "PRIVATE_KEY (privateKey)",
@@ -35,7 +35,7 @@
       },
       "reauth_confirm": {
         "title": "P-Direkt: log in again",
-        "description": "Your session has expired. Enter your 5-digit PIN to log in again. The PIN is not stored.",
+        "description": "Your session has expired. Enter your 5-digit PIN to log in again. The PIN is stored in your Home Assistant configuration so future sessions can be renewed automatically. Protect your Home Assistant backups and configuration directory.",
         "data": {
           "pin": "PIN"
         }

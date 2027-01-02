@@ -72,7 +72,10 @@ Er zijn twee manieren:
      of al gebruikt. Vraag een nieuwe QR aan via het officiële P-Direkt-proces.
 3. Vul je **5-cijferige PIN** twee keer in en klik op **Verzenden**.
    - De integratie activeert het device, zet de PIN en logt in.
-   - De PIN wordt **niet opgeslagen**.
+   - De PIN wordt opgeslagen in de Home Assistant-configuratie
+     (`.storage/core.config_entries`), zodat de integratie automatisch opnieuw
+     kan inloggen als je sessie verloopt. Bescherm je back-ups en
+     configuratiemap als wachtwoorden.
    - Probeer niet herhaaldelijk een verkeerde PIN; dat kan je device/account
      blokkeren.
    - **Laat het venster open** tot de melding verschijnt dat P-Direkt is
@@ -113,13 +116,14 @@ hebt, of als je geen nieuwe QR wilt gebruiken.
    - **SESSION (optioneel)**: de waarde `session`, als die erin staat.
    - **PIN (optioneel)**: je 5-cijferige PIN. Verplicht als er geen geldige
      sessie is; anders probeert de integratie alleen in te loggen als de
-     sessie verlopen is.
+     sessie verlopen is. Als je de PIN hier invult, wordt hij opgeslagen voor
+     automatisch opnieuw inloggen.
 4. Klik op **Verzenden**. De integratie controleert de gegevens en logt in.
 
-> De integratie bewaart `api_key`, `private_key` en `session` in de
-> configuratie van Home Assistant (in `.storage/core.config_entries`). De PIN
-> wordt niet bewaard. Bescherm je Home Assistant-back-ups alsof het
-> wachtwoorden zijn.
+> De integratie bewaart `api_key`, `private_key`, `session` en (als je de PIN
+> invult of later via reauth opgeeft) je PIN in de configuratie van Home
+> Assistant (in `.storage/core.config_entries`). Bescherm je Home
+> Assistant-back-ups en configuratiemap alsof het wachtwoorden zijn.
 
 ## Stap 3: sensoren op je dashboard zetten (optioneel)
 
@@ -133,11 +137,21 @@ automatiseringen, templates en de geschiedenis.
 
 ## Sessie verlopen: opnieuw inloggen
 
-Een sessie is niet eeuwig geldig. Als P-Direkt de sessie laat verlopen,
-verschijnt in Home Assistant een melding om opnieuw te authenticeren (of
-toont de integratie een waarschuwing). Klik daarop en vul één keer je
-5-cijferige PIN in. De integratie maakt een nieuwe sessie aan en herlaadt
-zichzelf. De PIN wordt niet opgeslagen.
+Een sessie is niet eeuwig geldig. De integratie bewaart je 5-cijferige PIN in
+de Home Assistant-configuratie en logt automatisch opnieuw in wanneer de
+sessie verloopt; normaal hoef je de PIN dus niet elke dag opnieuw in te vullen.
+
+Als automatisch inloggen mislukt (bijvoorbeeld door een gewijzigde PIN of een
+tijdelijke blokkade), verwijdert de integratie de opgeslagen PIN om herhaalde
+pogingen te voorkomen en verschijnt in Home Assistant een melding om opnieuw
+te authenticeren. Klik daarop en vul je PIN in. De integratie maakt een nieuwe
+sessie aan, slaat de PIN op en herlaadt zichzelf.
+
+- De PIN staat in `.storage/core.config_entries`; bescherm je Home
+  Assistant-back-ups en configuratiemap als wachtwoorden.
+- Let op: als P-Direkt maar één actieve sessie per account toestaat, kan een
+  nieuwe login vanuit de app of Home Assistant de andere sessie laten verlopen;
+  Home Assistant logt dan automatisch opnieuw in met de opgeslagen PIN.
 
 - Probeer niet herhaaldelijk een verkeerde PIN; dat kan blokkeren.
 - Werkt opnieuw inloggen niet omdat je PIN geblokkeerd is, gebruik dan het
@@ -176,7 +190,9 @@ zichzelf. De PIN wordt niet opgeslagen.
 
 - Bij instellen via QR: `POST /api_reg/v1/registration` (QR-activatie),
   `POST /api_reg/v1/status` (PIN zetten) en `POST /api_reg/v1/session`
-  (inloggen). Daarna worden alleen de sessiesleutels bewaard.
+  (inloggen). Daarna worden de sessiesleutels en je PIN bewaard in
+  `.storage/core.config_entries`, zodat automatisch opnieuw inloggen mogelijk
+  is.
 - Periodiek (elke 15 minuten) worden voor de sensoren alleen deze read-only
   endpoints opgevraagd:
   - `/api/v1/leaveBalanceTotal`

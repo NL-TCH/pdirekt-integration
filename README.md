@@ -40,9 +40,10 @@ eigen apparaat**.
   (standaard 0600-rechten), commit hem nooit en plak hem nooit in een issue.
   `.gitignore` sluit `creds*.json` al uit.
 - **Home Assistant-bewaarplaats:** de HACS-integratie bewaart `api_key`,
-  `private_key` en `session` in de Home Assistant-configuratie
-  (`.storage/core.config_entries`), niet je PIN. Bescherm je
-  Home Assistant-back-ups alsof het wachtwoorden zijn.
+  `private_key`, `session` en je 5-cijferige PIN (in platte tekst) in de Home
+  Assistant-configuratie (`.storage/core.config_entries`), zodat ze automatisch
+  opnieuw kan inloggen als je sessie verloopt. Bescherm je Home
+  Assistant-back-ups en configuratiemap alsof het wachtwoorden zijn.
 - **PIN-blokkade:** probeer niet herhaaldelijk een verkeerde PIN. Dat kan je
   device/account blokkeren. Gebruik je eigen PIN en controleer hem eerst.
 - **Alleen je eigen account.** Gebruik deze code niet voor accounts van
@@ -254,7 +255,10 @@ Korte stappen:
 4. Ga naar **Instellingen → Apparaten & diensten → Integratie toevoegen** en
    kies **P-Direkt**.
 5. Kies **Nieuwe QR-activatie**, plak de QR-string (`apiKey$tmpPrivateKey`)
-   en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt niet opgeslagen.
+   en vul daarna twee keer je 5-cijferige PIN in. De PIN wordt opgeslagen in
+   de Home Assistant-configuratie, zodat de integratie automatisch opnieuw kan
+   inloggen als je sessie verloopt. Bescherm je Home Assistant-back-ups en
+   configuratiemap.
 6. Klaar: je krijgt sensoren voor verlof (uren/weken), **Vakantie-uren**,
    **IKB-Gekregen uren**, **IKB-Spaarverlof**, **IKB totaal**, **IKB-budget**,
    dagen tot salaris, dagen tot volgend verlof, bevallingsverlof,
@@ -268,8 +272,9 @@ creds.json (geavanceerd)** en plak `apiKey`, `privateKey` en optioneel
 
 De sensoren zijn **read-only** en de integratie vraagt elke 15 minuten alleen
 de lees-endpoints op. Je Home Assistant heeft internettoegang nodig tot
-`api.p-direkt.nl`. De integratie bewaart `api_key`, `private_key` en
-`session` in de Home Assistant-configuratie; bescherm je back-ups.
+`api.p-direkt.nl`. De integratie bewaart `api_key`, `private_key`, `session`
+en (als je die invult of opnieuw inlogt) je PIN in de Home Assistant-configuratie;
+bescherm je back-ups.
 
 Voor schrijfacties heeft de integratie vijf expliciete services (alleen
 aanroepen als je weet wat je doet):
@@ -603,9 +608,12 @@ repositories** de categorie **Integratie** gekozen? Zie
 probleemoplossing.
 
 **Home Assistant-integratie: sessie verlopen of opnieuw inloggen**
-Klik in Home Assistant op de melding om opnieuw te authenticeren en vul je
-5-cijferige PIN in. De PIN wordt niet opgeslagen. Herhaald fout proberen kan
-blokkeren.
+De integratie slaat je 5-cijferige PIN op in de Home Assistant-configuratie en
+logt automatisch opnieuw in wanneer de sessie verloopt. Als automatisch
+inloggen mislukt, wordt de opgeslagen PIN verwijderd om herhaalde pogingen
+(lockout) te voorkomen en vraagt Home Assistant om opnieuw in te loggen. Vul
+dan je PIN in; die wordt opnieuw opgeslagen. Bescherm je back-ups en
+configuratiemap, want daarin staat de PIN.
 
 **Home Assistant-integratie: onderhoud of API-fout**
 Bij een mislukte API-call vraagt de integratie de onderhoudsstatus op via

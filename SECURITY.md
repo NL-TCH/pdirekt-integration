@@ -6,9 +6,12 @@
   het als een wachtwoord: niet committen, niet delen, niet in screenshots of
   issues plakken.
 - De Home Assistant-integratie (`custom_components/pdirekt`) bewaart
-  `api_key`, `private_key` en `session` in `.storage/core.config_entries` van
-  Home Assistant. De PIN wordt niet opgeslagen. Bescherm Home
-  Assistant-back-ups en de configuratiemap als wachtwoorden.
+  `api_key`, `private_key`, `session` en (sinds deze versie) je 5-cijferige PIN
+  in `.storage/core.config_entries` van Home Assistant, zodat ze automatisch
+  opnieuw kan inloggen als de sessie verloopt. De PIN staat daar in platte
+  tekst; bescherm Home Assistant-back-ups en de configuratiemap als
+  wachtwoorden. Na een mislukte automatische login verwijdert de integratie de
+  opgeslagen PIN om herhaalde pogingen en lockout te voorkomen.
 - De QR-string (`apiKey$tmpPrivateKey`) is eenmalig en tijdgebonden, maar geeft
   tijdens de geldigheid toegang tot je account. Deel hem niet.
 - Te vaak een verkeerde PIN proberen kan je device/account blokkeren.

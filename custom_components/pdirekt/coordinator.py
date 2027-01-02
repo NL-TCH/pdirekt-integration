@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DEFAULT_UPDATE_INTERVAL_MINUTES, DOMAIN
+from .const import CONF_PIN, CONF_SESSION, DEFAULT_UPDATE_INTERVAL_MINUTES, DOMAIN
 from .pdirekt_api import PDirectAPI, PDirectApiError
 
 _LOGGER = logging.getLogger(__name__)
@@ -182,9 +182,73 @@ class PDirectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         return data
 
+    def _login_sync(self, pin: str) -> str:
+        """Log opnieuw in met de opgeslagen PIN (draait in de executor)."""
+        self.api.login_pin(pin)
+        if not self.api.session_token:
+            raise RuntimeError("Geen sessietoken ontvangen")
+        return self.api.session_token
+
+    def _forget_stored_pin(self) -> None:
+        """Verwijder de PIN na een mislukte poging om herhaald proberen te voorkomen."""
+        if CONF_PIN not in self.entry.data:
+            return
+        self.hass.config_entries.async_update_entry(
+            self.entry,
+            data={
+                key: value
+                for key, value in self.entry.data.items()
+                if key != CONF_PIN
+            },
+        )
+
+    async def _async_fetch_with_relogin(self) -> dict[str, Any]:
+        """Haal data op; bij een verlopen sessie automatisch inloggen met PIN."""
+        try:
+            return await self.hass.async_add_executor_job(self._fetch_sync)
+        except PDirectApiError as err:
+            if not _is_auth_error(err):
+                raise
+            pin = self.entry.data.get(CONF_PIN)
+            if not pin:
+                raise
+
+            try:
+                session = await self.hass.async_add_executor_job(
+                    self._login_sync, pin
+                )
+            except PDirectApiError as login_err:
+                _LOGGER.warning(
+                    "P-Direkt automatisch inloggen mislukt (HTTP %s)",
+                    login_err.status_code,
+                )
+                if login_err.status_code in (400, 401, 403):
+                    # PIN ongeldig of geblokkeerd: niet elke update opnieuw
+                    # proberen (voorkomt PIN-lockout) en vraag om nieuwe PIN.
+                    self._forget_stored_pin()
+                    self._clear_notification()
+                    self.entry.async_start_reauth(self.hass)
+                    raise ConfigEntryAuthFailed(
+                        "P-Direkt sessie verlopen en automatisch inloggen met "
+                        "de opgeslagen PIN mislukt; log opnieuw in met je PIN."
+                    ) from login_err
+                raise
+
+            _LOGGER.info(
+                "P-Direkt sessie verlopen; automatisch opnieuw ingelogd met "
+                "de opgeslagen PIN."
+            )
+            self.hass.config_entries.async_update_entry(
+                self.entry,
+                data={**self.entry.data, CONF_SESSION: session},
+            )
+            return await self.hass.async_add_executor_job(self._fetch_sync)
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            data = await self.hass.async_add_executor_job(self._fetch_sync)
+            data = await self._async_fetch_with_relogin()
+        except ConfigEntryAuthFailed:
+            raise
         except PDirectMaintenanceError as err:
             prefix = (
                 "P-Direkt is tijdelijk niet beschikbaar wegens onderhoud."

@@ -148,6 +148,7 @@ class PDirectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_API_KEY: self._api_key,
                             CONF_PRIVATE_KEY: self._private_key,
                             CONF_SESSION: session,
+                            CONF_PIN: pin,
                         },
                     )
         return self.async_show_form(
@@ -225,13 +226,16 @@ class PDirectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors["base"] = "cannot_connect"
                 else:
                     out_api_key, out_private_key, out_session = out
+                    data = {
+                        CONF_API_KEY: out_api_key,
+                        CONF_PRIVATE_KEY: out_private_key,
+                        CONF_SESSION: out_session,
+                    }
+                    if pin:
+                        data[CONF_PIN] = pin
                     return self.async_create_entry(
                         title="P-Direkt",
-                        data={
-                            CONF_API_KEY: out_api_key,
-                            CONF_PRIVATE_KEY: out_private_key,
-                            CONF_SESSION: out_session,
-                        },
+                        data=data,
                     )
         return self.async_show_form(
             step_id="existing",
@@ -295,6 +299,7 @@ class PDirectConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         new_data = {
                             **entry.data,
                             CONF_SESSION: api.session_token,
+                            CONF_PIN: pin,
                         }
                         self.hass.config_entries.async_update_entry(
                             entry, data=new_data

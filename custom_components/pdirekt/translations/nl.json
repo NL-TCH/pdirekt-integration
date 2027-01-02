@@ -17,7 +17,7 @@
       },
       "pin": {
         "title": "P-Direkt: PIN",
-        "description": "Vul de 5-cijferige PIN twee keer in. Deze wordt gebruikt om het device te activeren en in te loggen en wordt niet opgeslagen. Probeer niet herhaaldelijk een verkeerde PIN; dat kan blokkeren. Laat dit venster open tot de installatie klaar is.",
+        "description": "Vul de 5-cijferige PIN twee keer in. Deze wordt gebruikt om het device te activeren en in te loggen. De PIN wordt opgeslagen in de Home Assistant-configuratie, zodat de integratie automatisch opnieuw kan inloggen als je sessie verloopt. Bescherm je Home Assistant-back-ups en configuratiemap. Probeer niet herhaaldelijk een verkeerde PIN; dat kan blokkeren. Laat dit venster open tot de installatie klaar is.",
         "data": {
           "pin": "PIN",
           "pin_confirm": "PIN (herhaal)"
@@ -25,7 +25,7 @@
       },
       "existing": {
         "title": "P-Direkt: bestaande creds.json",
-        "description": "Geavanceerd: plak de waarden uit je creds.json (apiKey, privateKey en optioneel session). Zonder geldige session is ook je PIN nodig om in te loggen.",
+        "description": "Geavanceerd: plak de waarden uit je creds.json (apiKey, privateKey en optioneel session). Zonder geldige session is ook je PIN nodig om in te loggen. Als je de PIN invult, wordt deze opgeslagen in de Home Assistant-configuratie voor automatisch opnieuw inloggen.",
         "data": {
           "api_key": "API_KEY (apiKey)",
           "private_key": "PRIVATE_KEY (privateKey)",
@@ -35,7 +35,7 @@
       },
       "reauth_confirm": {
         "title": "P-Direkt: opnieuw inloggen",
-        "description": "Je sessie is verlopen. Voer je 5-cijferige PIN in om opnieuw in te loggen. De PIN wordt niet opgeslagen.",
+        "description": "Je sessie is verlopen. Voer je 5-cijferige PIN in om opnieuw in te loggen. De PIN wordt opgeslagen in de Home Assistant-configuratie om toekomstige sessies automatisch te vernieuwen. Bescherm je Home Assistant-back-ups en configuratiemap.",
         "data": {
           "pin": "PIN"
         }
